@@ -303,17 +303,19 @@ const tabs=document.getElementById('tabs'),img=document.getElementById('tImg');l
 tabs.innerHTML=T.map((t,i)=>'<button type="button" role="tab" id="tab-'+t.k+'" aria-selected="'+(i===0)+'" tabindex="'+(i===0?0:-1)+'">'+t.t.split(' ').slice(0,4).join(' ').replace(/,$/,'')+'</button>').join('');
 const short=['Campagne','Revue manager','Anomalies','Relances','Applications','Répartiteur','Attestations','Piste d’audit'];
 [...tabs.children].forEach((b,i)=>{b.textContent=short[i];b.addEventListener('click',()=>show(i))});
-function show(i){cur=(i+T.length)%T.length;const t=T[cur];
+function show(i,init){cur=(i+T.length)%T.length;const t=T[cur];
  [...tabs.children].forEach((b,j)=>{b.setAttribute('aria-selected',j===cur);b.tabIndex=j===cur?0:-1});
  document.getElementById('tWho').textContent=t.who;document.getElementById('tTitle').textContent=t.t;document.getElementById('tText').textContent=t.x;
   document.getElementById('tList').innerHTML=t.l.map(s=>'<li></li>').join('');[...document.getElementById('tList').children].forEach((li,j)=>li.textContent=t.l[j]);
  img.style.opacity=.2;const n=new Image();n.onload=()=>{img.src=n.src;img.alt=t.alt;img.style.opacity=1};n.src='img/'+t.k+'.webp';
  document.getElementById('tour').setAttribute('aria-labelledby','tab-'+t.k);
- tabs.children[cur].scrollIntoView({block:'nearest',inline:'nearest'})}
+ if(!init){const c=tabs.children[cur];tabs.scrollTo({left:c.offsetLeft-tabs.offsetLeft-16,behavior:'smooth'})}}
 tabs.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){show(cur+1);tabs.children[cur].focus()}if(e.key==='ArrowLeft'){show(cur-1);tabs.children[cur].focus()}});
 document.getElementById('next').addEventListener('click',()=>show(cur+1));
 document.getElementById('prev').addEventListener('click',()=>show(cur-1));
-show(0);
+show(0,true);
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+if(!location.hash)window.scrollTo(0,0);
 T.forEach(t=>{const p=new Image();p.src='img/'+t.k+'.webp'});
 }
 </script>
