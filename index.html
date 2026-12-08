@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnMyReview, revues d'habilitations</title>
+<meta name="claude:search" content="Site vitrine d'une page pour OnMyReview, un outil de revue d'habilitations (user access review, recertification des accès). Il présente le produit avec de vraies captures d'écran, une visite guidée par onglets, les profils RSSI, manager, propriétaire d'application et auditeur, et les exigences DORA, NIS2, ISO 27001 et SOX. Style landing page SaaS sombre, captures en mode nuit avec halo bleu et orange, en français.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm enterprise software, precise and reassuring, written for a head of IAM in a regulated mid-size company.
+   IDEA the audit binder made live: every access is a line to certify, sign and file; the page ends on a signed attestation.
+   PICTURE the real product in night mode, frameless dark windows with a soft blue and orange halo, the hero one bleeding off the right edge.
+   COLOUR OnMyReview's own palette: deep blue hero and closing band, white surfaces, orange as the one sharp accent.
+   TYPE Inter throughout, tight titles, tabular figures. LAYOUT 1240px column, full-width bands, tabs for the product tour, stacks under 720px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1626);--bg2:light-dark(#f3f6fa,#0f1e33);--line:light-dark(#e1e7ef,#22374f);
+--ink:light-dark(#142133,#e8eef6);--mute:light-dark(#566477,#a1b2c6);
+--blue:#0875e1;--blue-d:light-dark(#0a5bb0,#6cb2f5);--navy:#05336a;--navy2:#031f42;--blue-l:light-dark(#eaf3fe,#132f4f);
+--or:#f38b00;--or-d:light-dark(#a85700,#ffad4a);--or-l:light-dark(#fff4e5,#3a2a12);
+--sh:0 2px 6px rgb(10 30 60/.08),0 18px 48px rgb(10 30 60/.16);
+--ff:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 var(--ff);font-feature-settings:"cv11","tnum";-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:750}
+h3{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+p{margin:0}
+a{color:var(--blue-d)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(48px,7vw,96px) max(5vw,16px)}
+.lead{font-size:clamp(17px,1.6vw,19px);color:var(--mute);max-width:62ch;margin-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font:600 16px var(--ff);text-decoration:none;border:1.5px solid transparent;cursor:pointer}
+.btn:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.btn.or{background:var(--or);color:#1d1200}.btn.or:hover{background:#ff9a14}
+.btn.ghost{border-color:rgb(255 255 255/.5);color:#fff}.btn.ghost:hover{background:rgb(255 255 255/.1)}
+/* nav */
+.nav{position:sticky;top:0;z-index:20;background:rgb(6 18 38/.92);backdrop-filter:blur(10px);color:#fff;border-bottom:1px solid rgb(255 255 255/.08)}
+.nav .wrap{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);max-width:none}
+.logo{display:flex;align-items:center;gap:10px;font-weight:750;font-size:19px;color:#fff;text-decoration:none;flex:none}
+.logo svg{width:30px;height:30px}
+.links{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.links a{color:#dce8f7;text-decoration:none;font-size:15px;padding:10px 12px;border-radius:8px;white-space:nowrap}
+.links a:hover{background:rgb(255 255 255/.08);color:#fff}
+.nav .btn{min-height:42px;font-size:15px;flex:none}
+@media(max-width:860px){.links{display:none}.nav .btn{margin-left:auto}}
+/* hero */
+.dk{--gl:rgb(255 255 255/.045);background:radial-gradient(700px 520px at 78% 38%,rgb(8 117 225/.34),transparent 70%),radial-gradient(520px 380px at 96% 92%,rgb(243 139 0/.16),transparent 70%),linear-gradient(var(--gl) 1px,transparent 1px) 0 0/100% 132px,linear-gradient(90deg,var(--gl) 1px,transparent 1px) 0 0/180px 100%,#061226;color:#fff;overflow:hidden}
+.dk .lead{color:#b9cbe2}
+.hero{min-height:min(860px,calc(100svh - 62px));display:flex;align-items:center}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:56px;align-items:center;width:100%}
+.hero .txt{max-width:600px}
+.hero h1 em{font-style:normal;color:var(--or)}
+.hero .frame{width:calc(100% + 22vw);margin-block:24px}
+@media(max-width:960px){.hero{min-height:0}.hero .wrap{grid-template-columns:1fr}.hero .frame{width:calc(100% + 30vw)}}
+.frame{position:relative;border-radius:14px;border:1px solid rgb(255 255 255/.13);background:#0f1c2e;box-shadow:0 0 0 1px rgb(0 0 0/.4),0 30px 90px rgb(0 0 0/.55),0 0 120px rgb(8 117 225/.22);overflow:hidden}
+.frame::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 1px 0 rgb(255 255 255/.1)}
+.frame img{display:block;width:100%;height:auto}
+.hero .lead{color:#c9d9ee}
+.hero .kick{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:600;color:#ffd39a;background:rgb(243 139 0/.14);border:1px solid rgb(243 139 0/.35);padding:5px 12px;border-radius:999px;margin-bottom:20px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.proof{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:22px;color:#b9cde6;font-size:14.5px}
+.proof span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--or);margin-right:8px;vertical-align:middle}
+/* problem */
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px;margin-top:40px}
+.pain{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:24px}
+.pain .q{font-size:15px;color:var(--mute);margin-top:10px}
+.pain svg{width:34px;height:34px;color:var(--or);margin-bottom:14px}
+.reg{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:15px;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:var(--blue-l);color:var(--blue-d);font-weight:600;font-size:14px}
+/* steps */
+.alt{background:var(--bg2)}
+.steps{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0;counter-reset:s;position:relative}
+.steps li{position:relative;padding:0 22px 0 0}
+.steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--blue);color:#fff;font-weight:750;font-size:18px;margin-bottom:16px;position:relative;z-index:1;box-shadow:0 0 0 6px var(--bg2)}
+.steps li:last-child::before{background:var(--or);color:#1d1200}
+.steps li::after{content:"";position:absolute;top:23px;left:46px;right:0;height:2px;background:var(--line)}
+.steps li:last-child::after{display:none}
+.steps p{color:var(--mute);margin-top:8px;font-size:15.5px}
+@media(max-width:720px){.steps{gap:26px}.steps li::after{display:none}}
+/* tour */
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:36px;padding-bottom:4px;scrollbar-width:thin}
+.tabs button{flex:none;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px var(--ff);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.tour{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:36px;margin-top:28px;align-items:start}
+.tour .who{font-size:14px;font-weight:600;color:var(--or-d)}
+.tour h3{font-size:24px;margin:6px 0 12px;letter-spacing:-.02em}
+.tour ul{padding:0;margin:18px 0 0;list-style:none;display:grid;gap:12px}
+.tour li{padding-left:28px;position:relative;font-size:15.5px}
+.tour li::before{content:"";position:absolute;left:0;top:6px;width:16px;height:16px;border-radius:50%;background:var(--blue-l) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.2 2.2 4.8-4.8' fill='none' stroke='%230875e1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.tour .frame img{transition:opacity .25s}
+.dk .tabs button{background:rgb(255 255 255/.04);border-color:rgb(255 255 255/.16);color:#dce8f7}
+.dk .tabs button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.dk .tour li::before{background-color:rgb(8 117 225/.22)}
+.dk .nextp button{background:rgb(255 255 255/.04);border-color:rgb(255 255 255/.16);color:#fff}
+.dk .tour .who{color:#ffad4a}
+.nextp{display:flex;gap:8px;margin-top:22px}
+.nextp button{min-height:44px;min-width:44px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px var(--ff);cursor:pointer;padding:0 16px}
+@media(max-width:860px){.tour{grid-template-columns:1fr}.tour .frame{order:-1}}
+/* roles */
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;margin-top:40px}
+.role{border:1px solid var(--line);border-radius:16px;padding:24px;background:var(--bg)}
+.role .ic{width:44px;height:44px;border-radius:12px;background:var(--blue-l);color:var(--blue-d);display:grid;place-items:center;margin-bottom:16px}
+.role .ic svg{width:24px;height:24px}
+.role:nth-child(2) .ic{background:var(--or-l);color:var(--or-d)}
+.role p{color:var(--mute);font-size:15.5px;margin-top:8px}
+.role .see{margin-top:14px;font-size:14px;color:var(--ink);border-top:1px solid var(--line);padding-top:12px}
+/* compliance */
+table{border-collapse:collapse;width:100%;margin-top:36px;font-size:15.5px}
+th,td{text-align:left;padding:16px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:700;white-space:nowrap}
+.note{font-size:14px;color:var(--mute);margin-top:16px;max-width:80ch}
+/* night */
+.night{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:48px;align-items:center}
+.night .frame{border-color:var(--line);box-shadow:0 24px 70px rgb(10 30 60/.18),0 0 90px rgb(8 117 225/.12);background:#fff}
+@media(max-width:860px){.night{grid-template-columns:1fr}}
+.feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;margin-top:24px;font-size:15.5px}
+.feats b{display:block}
+.feats span{color:var(--mute);font-size:14.5px}
+/* closing */
+.close{color:#fff}
+.close .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:48px;align-items:start}
+.close .lead{color:#c9d9ee}
+form{background:#fff;color:#142133;border-radius:18px;padding:26px;display:grid;gap:14px;box-shadow:var(--sh)}
+label{font-size:14px;font-weight:600;display:grid;gap:6px}
+input,select{font:16px var(--ff);min-height:46px;padding:0 14px;border-radius:10px;border:1.5px solid #d3dbe5;background:#fff;color:#142133}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#ok{display:none;font-size:15px;background:#e6f5ec;color:#18794a;border-radius:10px;padding:12px 14px}
+@media(max-width:860px){.close .wrap{grid-template-columns:1fr}}
+@media(max-width:600px){.row2{grid-template-columns:1fr}.feats{grid-template-columns:1fr}}
+footer{background:var(--navy2);color:#9fb6d3;font-size:14px;padding:28px max(5vw,16px);border-top:1px solid rgb(255 255 255/.08)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--mute);font-weight:600;font-size:13px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="OnMyReview, accueil">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="4" width="26" height="26" rx="7" fill="#0875e1"/><path d="M9 17l5 5 9-11" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="5" r="4.5" fill="#f38b00"/></svg>
+      OnMyReview
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="#probleme">Le problème</a><a href="#fonctionnement">Fonctionnement</a><a href="#produit">Visite guidée</a><a href="#profils">Profils</a><a href="#conformite">Conformité</a>
+    </nav>
+    <a class="btn or" href="#demo">Demander une démo</a>
+  </div>
+</header>
+
+<section class="band hero dk" id="top">
+  <div class="wrap">
+    <div class="txt">
+      <div class="kick">Revue des habilitations pour les ETI régulées</div>
+      <h1>Chaque accès revu. <em>Chaque preuve prête.</em></h1>
+      <p class="lead">OnMyReview part des extractions Excel que vous faites déjà, envoie à chaque manager et propriétaire d'application sa liste d'accès à certifier, relance à votre place et range les preuves pour l'auditeur. Sans tableur, sans relances à la main.</p>
+      <div class="cta"><a class="btn or" href="#demo">Demander une démo</a><a class="btn ghost" href="#produit">Voir le produit →</a></div>
+      <div class="proof"><span>Import Excel ou CSV par application</span><span>Relances mail et Teams</span><span>Attestations signées</span></div>
+    </div>
+    <div class="frame"><img src="img/dash.webp" width="2160" height="1350" alt="Tableau de bord OnMyReview en mode nuit : campagne Revue semestrielle S2 2026 à 37 % certifiés, avancement par application en anneaux, indicateurs de revues et anomalies critiques"></div>
+  </div>
+</section>
+
+<section class="band" id="probleme">
+  <div class="wrap">
+    <h2>Deux fois par an, la revue des accès mobilise toute l'équipe IAM.</h2>
+    <p class="lead">Dans une ETI, une à trois personnes portent l'IAM pour des dizaines d'applications. La revue se fait encore avec des extractions, des tableurs et des mails, et c'est la preuve qui manque le jour de l'audit.</p>
+    <div class="grid4">
+      <div class="pain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg><h3>Des semaines de consolidation</h3><p class="q">Chaque application a son format d'extraction. On fusionne, on rapproche avec la liste RH, et le fichier est déjà daté à l'envoi.</p></div>
+      <div class="pain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/><path d="M12 12v3"/></svg><h3>Des propriétaires introuvables</h3><p class="q">Personne ne sait qui doit valider les accès à l'outil métier acheté par une direction il y a trois ans.</p></div>
+      <div class="pain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l4.5 4.5L20 6"/></svg><h3>Des validations en bloc</h3><p class="q">Sans contexte, un manager coche « maintenir » sur 200 lignes. Les comptes de partants et les droits excessifs passent.</p></div>
+      <div class="pain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg><h3>Des preuves éparpillées</h3><p class="q">Mails de relance, fichiers renommés, captures d'écran : l'auditeur demande la trace et il faut la reconstituer.</p></div>
+    </div>
+    <div class="reg">Exigences concernées : <span class="chip">DORA</span><span class="chip">NIS2</span><span class="chip">ISO 27001</span><span class="chip">SOX</span><a href="#conformite">Voir le détail</a></div>
+  </div>
+</section>
+
+<section class="band alt" id="fonctionnement">
+  <div class="wrap">
+    <h2>Une campagne de revue en quatre étapes.</h2>
+    <p class="lead">Pas de projet d'intégration de plusieurs mois : OnMyReview travaille à partir des fichiers que vos applications savent déjà produire.</p>
+    <ol class="steps">
+      <li><h3>Importer</h3><p>Déposez l'extraction de chaque application et le référentiel RH. Les colonnes sont reconnues et rapprochées automatiquement.</p></li>
+      <li><h3>Lancer</h3><p>Choisissez le périmètre, l'échéance et le circuit : manager, propriétaire d'application, ou les deux à la suite.</p></li>
+      <li><h3>Réviser</h3><p>Chaque réviseur voit ses accès, les plus risqués en tête, et décide : maintenir, modifier ou révoquer, avec justification.</p></li>
+      <li><h3>Prouver</h3><p>Attestations signées, remédiations suivies, piste d'audit horodatée et exports Excel ou PDF prêts pour l'auditeur.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band dk" id="produit">
+  <div class="wrap">
+    <h2>Visite guidée du produit.</h2>
+    <p class="lead">Captures réalisées dans OnMyReview avec ses données d'exemple : une revue semestrielle sur Jira, Confluence, SAP Finance, Salesforce, Active Directory, GitLab et la paie.</p>
+    <div class="tabs" role="tablist" aria-label="Écrans du produit" id="tabs"></div>
+    <div class="tour" id="tour" role="tabpanel">
+      <div>
+        <div class="who" id="tWho"></div>
+        <h3 id="tTitle"></h3>
+        <p id="tText" style="color:#b9cbe2"></p>
+        <ul id="tList"></ul>
+        <div class="nextp"><button type="button" id="prev" aria-label="Écran précédent">←</button><button type="button" id="next">Écran suivant →</button></div>
+      </div>
+      <div class="frame"><img id="tImg" src="img/camp.webp" width="2160" height="1350" alt=""></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="profils">
+  <div class="wrap">
+    <h2>Chacun voit ce qu'il doit faire, et rien de plus.</h2>
+    <p class="lead">Quatre profils, quatre tableaux de bord. Un manager ne voit que son équipe ; un auditeur consulte tout sans rien pouvoir modifier.</p>
+    <div class="roles">
+      <div class="role"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg></div><h3>Admin IAM et RSSI</h3><p>Pilote les campagnes, suit l'avancement par application et par réviseur, traite les anomalies et répartit la charge dans l'équipe.</p><div class="see">Tableau de bord, campagnes, anomalies, relances, répartiteur de charge</div></div>
+      <div class="role"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 20a6.2 6.2 0 0112.4 0M15.5 5.2a3.5 3.5 0 010 6.6M17.6 14.3A6.2 6.2 0 0121.2 20"/></svg></div><h3>Manager</h3><p>Reçoit un lien, certifie les accès de son équipe en quelques minutes, ou répond directement dans le fichier Excel qu'on lui envoie.</p><div class="see">Mes revues, mon équipe, historique des tâches, mes attestations</div></div>
+      <div class="role"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg></div><h3>Propriétaire d'application</h3><p>Valide en deuxième niveau les rôles sur son application, avec un suppléant désigné en cas d'absence.</p><div class="see">Mes applications, comptes, anomalies, remédiation</div></div>
+      <div class="role"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div><h3>Auditeur</h3><p>Accès en lecture seule à toutes les campagnes, décisions et justifications, avec un export en un clic.</p><div class="see">Campagnes, attestations, piste d'audit, exports</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="conformite">
+  <div class="wrap">
+    <h2>Ce que demandent les référentiels, et la preuve que OnMyReview produit.</h2>
+    <p class="lead">DORA fixe désormais la fréquence des revues dans le secteur financier ; NIS2 engage la responsabilité des dirigeants. Dans les deux cas, l'auditeur demande une trace.</p>
+    <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>Référentiel</th><th>Exigence sur les accès</th><th>Preuve dans OnMyReview</th></tr></thead>
+      <tbody>
+        <tr><td>DORA</td><td>Revue des droits au moins une fois par an, et au moins tous les six mois pour les systèmes qui soutiennent des fonctions critiques ou importantes (règlement délégué 2024/1774, art. 21).</td><td>Campagnes datées par périmètre, échéances, attestations signées par réviseur.</td></tr>
+        <tr><td>NIS2</td><td>Politiques de contrôle d'accès (art. 21). En audit : revues documentées, comptes dormants identifiés, journal exportable.</td><td>Détection des comptes inactifs et orphelins, piste d'audit horodatée, export Excel.</td></tr>
+        <tr><td>ISO 27001</td><td>Droits d'accès attribués, revus à intervalles réguliers et retirés quand ils ne sont plus justifiés.</td><td>Décisions maintenir, modifier ou révoquer avec justification, suivi des remédiations.</td></tr>
+        <tr><td>SOX</td><td>Revue périodique des accès aux systèmes financiers et séparation des tâches.</td><td>Règles de séparation des tâches, conflits signalés au réviseur, revue en deux niveaux.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note">OnMyReview aide à réaliser et à documenter les revues ; il ne remplace pas votre analyse de conformité ni l'avis de votre auditeur.</p>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap night">
+    <div>
+      <h2>Pensé pour être utilisé, pas seulement installé.</h2>
+      <p class="lead">Les managers ne se forment pas à un outil qu'ils ouvrent deux fois par an. OnMyReview tient sur une page par réviseur.</p>
+      <div class="feats">
+        <div><b>Relances automatiques</b><span>Mail et Teams, puis escalade au manager et au RSSI.</span></div>
+        <div><b>Excel aller-retour</b><span>Le réviseur répond dans son fichier, vous le réimportez.</span></div>
+        <div><b>Délégation encadrée</b><span>Transfert d'une revue validé par un administrateur.</span></div>
+        <div><b>Mode jour ou nuit</b><span>En français ou en anglais, au choix de chacun.</span></div>
+      </div>
+    </div>
+    <div class="frame"><img src="img/light.webp" width="2160" height="1350" alt="Tableau de bord OnMyReview en mode jour, fond blanc, bandeau bleu et anneaux d'avancement" loading="lazy"></div>
+  </div>
+</section>
+
+<section class="band close dk" id="demo">
+  <div class="wrap">
+    <div>
+      <h2>Votre prochaine campagne, lancée en une après-midi.</h2>
+      <p class="lead">Envoyez-nous l'extraction d'une application et la liste RH : nous vous montrons votre propre revue dans OnMyReview, avec vos anomalies, en trente minutes.</p>
+      <div class="proof"><span>Sans connecteur à développer</span><span>Vos données restent les vôtres</span></div>
+    </div>
+    <form id="f" novalidate>
+      <label>Nom et prénom<input id="fn" autocomplete="name" required></label>
+      <label>E-mail professionnel<input id="fe" type="email" autocomplete="email" required></label>
+      <div class="row2">
+        <label>Entreprise<input id="fc" autocomplete="organization"></label>
+        <label>Effectif<select id="fs"><option>Moins de 500</option><option selected>500 à 2 000</option><option>2 000 à 5 000</option><option>Plus de 5 000</option></select></label>
+      </div>
+      <label>Référentiel principal<select id="fr"><option>DORA</option><option>NIS2</option><option>ISO 27001</option><option>SOX</option><option>Autre</option></select></label>
+      <button class="btn or" type="submit">Demander une démo</button>
+      <p id="ok" role="status"></p>
+    </form>
+  </div>
+</section>
+
+<footer><div class="wrap"><span>OnMyReview · revue des habilitations</span><span>Captures réalisées avec les données d'exemple de l'outil.</span></div></footer>
+
+<script>
+{
+const T=[
+ {k:'camp',bar:'Campagnes · Revue semestrielle S2 2026',who:'Admin IAM',t:'Une campagne, tout son avancement',x:'Décisions, progression par application et statut de chaque réviseur sur un seul écran.',l:['Anneaux par application : Jira, SAP Finance, Active Directory…','Réviseurs non commencés, en cours, signés','Prolonger, clôturer, exporter les preuves Excel ou le rapport PDF'],alt:'Vue d’une campagne : décisions, avancement par application et liste des réviseurs'},
+ {k:'revue',bar:'Mes revues · Manager',who:'Manager',t:'Une revue en quelques minutes',x:'Le manager voit les accès de son équipe, les plus risqués en tête, et décide ligne par ligne ou en lot.',l:['Signalements visibles : départ, compte inactif, mobilité interne','Maintenir, modifier ou révoquer, justification demandée','Possibilité de répondre dans un fichier Excel et de le réimporter'],alt:'Écran Mes revues d’un manager avec les accès à certifier et les boutons Maintenir, Modifier, Révoquer'},
+ {k:'anom',bar:'Anomalies et risques',who:'Admin IAM',t:'Les risques remontent tout seuls',x:'À chaque import, OnMyReview croise les comptes avec le référentiel RH, les rôles à privilèges et les règles de séparation des tâches.',l:['Comptes de partants encore actifs, comptes orphelins et génériques','Conflits de séparation des tâches et privilèges élevés','Remédier ou accepter le risque, avec trace'],alt:'Liste des anomalies : départs avec compte actif, conflits SoD, comptes orphelins'},
+ {k:'relances',bar:'Relances et escalades',who:'Admin IAM',t:'Les relances partent sans vous',x:'Un planning de relances par réviseur, envoyé par mail et par Teams, avec escalade progressive.',l:['Rappel avant l’échéance, puis relance le lendemain','Escalade au manager du réviseur, puis au RSSI','Message Teams court, mail détaillé, envoi via Power Automate'],alt:'Écran Relances et escalades avec les prochains envois par réviseur'},
+ {k:'apps',bar:'Applications et propriétaires',who:'Admin IAM',t:'Chaque application a son responsable',x:'Le catalogue des applications avec criticité, propriétaire, suppléant et date de dernière extraction.',l:['Applications sans propriétaire signalées','Suggestion de propriétaire à partir des comptes à privilèges','Suppléant pour couvrir les absences'],alt:'Catalogue des applications avec criticité, propriétaire et suppléant'},
+ {k:'repart',bar:'Répartiteur de charge',who:'Admin IAM et auditeur',t:'La charge partagée dans l’équipe',x:'Répartissez les périmètres entre les membres de l’équipe IAM et voyez la charge de chacun avant de confirmer.',l:['Comptes, anomalies et remédiations par personne','Périmètres sans responsable signalés','Répartition en brouillon, puis confirmation'],alt:'Répartiteur de charge avec un anneau des comptes par membre de l’équipe'},
+ {k:'attest',bar:'Attestations de revue',who:'Auditeur',t:'Des attestations prêtes pour l’audit',x:'Chaque réviseur signe sa revue. L’attestation récapitule ses décisions et se télécharge en un clic.',l:['Signataire, campagne, date et nombre d’accès attestés','Détail des maintiens, modifications et révocations','Consultable par l’auditeur en lecture seule'],alt:'Liste des attestations de revue signées avec bouton Télécharger'},
+ {k:'audit',bar:'Piste d’audit · Auditeur',who:'Auditeur',t:'Une piste d’audit complète',x:'Imports, campagnes, décisions, délégations et remédiations : tout est horodaté, rien ne peut être modifié après coup.',l:['Qui a décidé quoi, quand, avec quelle justification','Filtre par type d’action','Export Excel pour l’auditeur'],alt:'Piste d’audit horodatée des décisions de revue'}
+];
+const tabs=document.getElementById('tabs'),img=document.getElementById('tImg');let cur=0;
+tabs.innerHTML=T.map((t,i)=>'<button type="button" role="tab" id="tab-'+t.k+'" aria-selected="'+(i===0)+'" tabindex="'+(i===0?0:-1)+'">'+t.t.split(' ').slice(0,4).join(' ').replace(/,$/,'')+'</button>').join('');
+const short=['Campagne','Revue manager','Anomalies','Relances','Applications','Répartiteur','Attestations','Piste d’audit'];
+[...tabs.children].forEach((b,i)=>{b.textContent=short[i];b.addEventListener('click',()=>show(i))});
+function show(i){cur=(i+T.length)%T.length;const t=T[cur];
+ [...tabs.children].forEach((b,j)=>{b.setAttribute('aria-selected',j===cur);b.tabIndex=j===cur?0:-1});
+ document.getElementById('tWho').textContent=t.who;document.getElementById('tTitle').textContent=t.t;document.getElementById('tText').textContent=t.x;
+  document.getElementById('tList').innerHTML=t.l.map(s=>'<li></li>').join('');[...document.getElementById('tList').children].forEach((li,j)=>li.textContent=t.l[j]);
+ img.style.opacity=.2;const n=new Image();n.onload=()=>{img.src=n.src;img.alt=t.alt;img.style.opacity=1};n.src='img/'+t.k+'.webp';
+ document.getElementById('tour').setAttribute('aria-labelledby','tab-'+t.k);
+ tabs.children[cur].scrollIntoView({block:'nearest',inline:'nearest'})}
+tabs.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){show(cur+1);tabs.children[cur].focus()}if(e.key==='ArrowLeft'){show(cur-1);tabs.children[cur].focus()}});
+document.getElementById('next').addEventListener('click',()=>show(cur+1));
+document.getElementById('prev').addEventListener('click',()=>show(cur-1));
+show(0);
+T.forEach(t=>{const p=new Image();p.src='img/'+t.k+'.webp'});
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const ok=document.getElementById('ok'),n=document.getElementById('fn').value.trim(),m=document.getElementById('fe').value.trim();ok.style.display='block';
+ if(!n||!/^\S+@\S+\.\S+$/.test(m)){ok.style.background='#fdece8';ok.style.color='#c8361b';ok.textContent='Indiquez votre nom et un e-mail professionnel valide.';return}
+ ok.style.background='';ok.style.color='';ok.textContent='Merci '+n+'. Ce formulaire est une maquette : il n’envoie rien pour l’instant. Branchez-le à votre outil de prise de rendez-vous avant la mise en ligne.'});
+}
+</script>
+</body>
+</html>
