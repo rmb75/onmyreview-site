@@ -131,13 +131,15 @@ td:first-child{font-weight:700;white-space:nowrap}
 .close{color:#fff}
 .close .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:48px;align-items:start}
 .close .lead{color:#c9d9ee}
-form{background:#fff;color:#142133;border-radius:18px;padding:26px;display:grid;gap:14px;box-shadow:var(--sh)}
-label{font-size:14px;font-weight:600;display:grid;gap:6px}
-input,select{font:16px var(--ff);min-height:46px;padding:0 14px;border-radius:10px;border:1.5px solid #d3dbe5;background:#fff;color:#142133}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#ok{display:none;font-size:15px;background:#e6f5ec;color:#18794a;border-radius:10px;padding:12px 14px}
+.book{background:#fff;color:#142133;border-radius:18px;padding:28px;display:grid;gap:14px;box-shadow:var(--sh)}
+.book h3{margin:0;font-size:22px}
+.book p{margin:0;color:#4a5b70}
+.book ul{margin:0;padding-left:20px;display:grid;gap:6px;color:#142133}
+.book .btn{justify-self:start}
+.bk-ic{width:46px;height:46px;border-radius:12px;background:#e7f1fd;color:#0875e1;display:grid;place-items:center}
+.bk-ic svg{width:26px;height:26px}
 @media(max-width:860px){.close .wrap{grid-template-columns:1fr}}
-@media(max-width:600px){.row2{grid-template-columns:1fr}.feats{grid-template-columns:1fr}}
+@media(max-width:600px){.feats{grid-template-columns:1fr}}
 footer{background:var(--navy2);color:#9fb6d3;font-size:14px;padding:28px max(5vw,16px);border-top:1px solid rgb(255 255 255/.08)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
 .scroll{overflow-x:auto}
@@ -156,7 +158,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
     <nav class="links" aria-label="Sections">
       <a href="#probleme">Le problème</a><a href="#fonctionnement">Fonctionnement</a><a href="#produit">Visite guidée</a><a href="#profils">Profils</a><a href="#conformite">Conformité</a>
     </nav>
-    <a class="btn or" href="#demo">Demander une démo</a>
+    <a class="btn or" href="https://calendar.app.google/drA6f5WvZrSra6DT8" target="_blank" rel="noopener">Réserver une démo</a>
   </div>
 </header>
 
@@ -166,7 +168,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
       <div class="kick">Revue des habilitations pour les ETI régulées</div>
       <h1>Chaque accès revu. <em>Chaque preuve prête.</em></h1>
       <p class="lead">OnMyReview part des extractions Excel que vous faites déjà, envoie à chaque manager et propriétaire d'application sa liste d'accès à certifier, relance à votre place et range les preuves pour l'auditeur. Sans tableur, sans relances à la main.</p>
-      <div class="cta"><a class="btn or" href="#demo">Demander une démo</a><a class="btn ghost" href="#produit">Voir le produit →</a></div>
+      <div class="cta"><a class="btn or" href="https://calendar.app.google/drA6f5WvZrSra6DT8" target="_blank" rel="noopener">Réserver une démo</a><a class="btn ghost" href="#produit">Voir le produit →</a></div>
       <div class="proof"><span>Import Excel ou CSV par application</span><span>Relances mail et Teams</span><span>Attestations signées</span></div>
     </div>
     <div class="frame"><img src="img/dash.webp" width="2160" height="1350" alt="Tableau de bord OnMyReview en mode nuit : campagne Revue semestrielle S2 2026 à 37 % certifiés, avancement par application en anneaux, indicateurs de revues et anomalies critiques"></div>
@@ -273,17 +275,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
       <p class="lead">Envoyez-nous l'extraction d'une application et la liste RH : nous vous montrons votre propre revue dans OnMyReview, avec vos anomalies, en trente minutes.</p>
       <div class="proof"><span>Sans connecteur à développer</span><span>Vos données restent les vôtres</span></div>
     </div>
-    <form id="f" novalidate>
-      <label>Nom et prénom<input id="fn" autocomplete="name" required></label>
-      <label>E-mail professionnel<input id="fe" type="email" autocomplete="email" required></label>
-      <div class="row2">
-        <label>Entreprise<input id="fc" autocomplete="organization"></label>
-        <label>Effectif<select id="fs"><option>Moins de 500</option><option selected>500 à 2 000</option><option>2 000 à 5 000</option><option>Plus de 5 000</option></select></label>
-      </div>
-      <label>Référentiel principal<select id="fr"><option>DORA</option><option>NIS2</option><option>ISO 27001</option><option>SOX</option><option>Autre</option></select></label>
-      <button class="btn or" type="submit">Demander une démo</button>
-      <p id="ok" role="status"></p>
-    </form>
+    <div class="book">
+      <div class="bk-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></div>
+      <h3>Réservez votre démo de 30 minutes</h3>
+      <p>Choisissez un créneau directement dans notre agenda. Vous recevez aussitôt une invitation avec le lien de visioconférence Google Meet.</p>
+      <ul><li>Démo sur vos propres extractions, si vous le souhaitez</li><li>Questions sur DORA, NIS2, ISO 27001 ou SOX</li><li>Sans engagement</li></ul>
+      <a class="btn or" href="https://calendar.app.google/drA6f5WvZrSra6DT8" target="_blank" rel="noopener">Choisir un créneau</a>
+    </div>
   </div>
 </section>
 
@@ -317,9 +315,6 @@ document.getElementById('next').addEventListener('click',()=>show(cur+1));
 document.getElementById('prev').addEventListener('click',()=>show(cur-1));
 show(0);
 T.forEach(t=>{const p=new Image();p.src='img/'+t.k+'.webp'});
-document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const ok=document.getElementById('ok'),n=document.getElementById('fn').value.trim(),m=document.getElementById('fe').value.trim();ok.style.display='block';
- if(!n||!/^\S+@\S+\.\S+$/.test(m)){ok.style.background='#fdece8';ok.style.color='#c8361b';ok.textContent='Indiquez votre nom et un e-mail professionnel valide.';return}
- ok.style.background='';ok.style.color='';ok.textContent='Merci '+n+'. Ce formulaire est une maquette : il n’envoie rien pour l’instant. Branchez-le à votre outil de prise de rendez-vous avant la mise en ligne.'});
 }
 </script>
 </body>
