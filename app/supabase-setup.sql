@@ -56,6 +56,11 @@ create policy "admin gère les membres" on public.members for all to authenticat
   using ('admin' = any(public.my_roles()))
   with check ('admin' = any(public.my_roles()));
 
+-- 4 bis. Droits d'accès des comptes connectés (les règles ci-dessus filtrent ensuite qui voit quoi)
+grant select, insert, update on public.ws_docs to authenticated;
+grant select, insert, update, delete on public.members to authenticated;
+grant execute on function public.my_email(), public.my_roles(), public.my_membership() to authenticated;
+
 -- 5. Mise à jour en direct quand un autre utilisateur enregistre
 do $$ begin
   alter publication supabase_realtime add table public.ws_docs;
