@@ -8,8 +8,8 @@
    Ne mettez JAMAIS ici la clé « secret » ou « service_role ».
    Laissez url vide pour utiliser l'outil sans connexion (données sur cet appareil). */
 window.OMR_CONFIG = {
-  url: '',
-  key: '',
+  url: 'https://ppfzsekvkisncibwihtt.supabase.co',
+  key: 'sb_publishable_HaOjQfHxR6-lHaiPBwsbPg_NIO45IG_',
   // Boutons de connexion proposés : 'azure' = Microsoft (Entra ID / Microsoft 365), 'google' = Google Workspace
   providers: ['google']  // ajouter 'azure' quand Microsoft Entra ID est configuré dans Supabase
 };
