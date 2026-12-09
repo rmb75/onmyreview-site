@@ -153,6 +153,31 @@ if (C.url && C.key) {
   async function saveMember(m) { const { error } = await sb.from('members').upsert(m); if (error) throw error; }
   async function removeMember(email) { const { error } = await sb.from('members').delete().eq('email', email); if (error) throw error; }
 
-  window.OMR_AUTH = { start, signOut, listMembers, saveMember, removeMember };
+  /* Relances réelles (mail + Teams) : file d'attente « outbox », réglages et fonction « relances » (voir supabase-relances.sql). */
+  const relances = {
+    async getConfig() { const { data, error } = await sb.from('relance_config').select('*').eq('id', 1).maybeSingle(); if (error) throw error; return data || {}; },
+    async setConfig(c) { const { error } = await sb.from('relance_config').upsert(Object.assign({ id: 1, updated_by: user.email, updated_at: new Date().toISOString() }, c)); if (error) throw error; },
+    async list() { const { data, error } = await sb.from('outbox').select('id,campaign_id,person_id,level,send_at,to_email,status,channels,error,sent_at').order('send_at', { ascending: false }).limit(1000); if (error) throw error; return data || []; },
+    /* Remplace les envois prévus (pas encore partis) par la nouvelle liste ; ne touche jamais à ce qui est déjà envoyé. */
+    async replacePlanned(rows) {
+      const { data: cur, error: e1 } = await sb.from('outbox').select('id,status'); if (e1) throw e1;
+      const keep = new Set((cur || []).filter(r => r.status === 'sent' || r.status === 'sending' || r.status === 'skipped').map(r => r.id));
+      const { error: e2 } = await sb.from('outbox').delete().in('status', ['pending', 'error']); if (e2) throw e2;
+      const fresh = rows.filter(r => !keep.has(r.id)).map(r => Object.assign({}, r, { created_by: user.email, status: 'pending', updated_at: new Date().toISOString() }));
+      for (let k = 0; k < fresh.length; k += 200) { const { error } = await sb.from('outbox').insert(fresh.slice(k, k + 200)); if (error) throw error; }
+      return fresh.length;
+    },
+    async putFile(f) { const { error } = await sb.from('outbox_files').upsert(Object.assign({ updated_at: new Date().toISOString() }, f)); if (error) throw error; },
+    async upsertNow(rows) {
+      const { error } = await sb.from('outbox').upsert(rows.map(r => Object.assign({}, r, { created_by: user.email, status: 'pending', error: null, updated_at: new Date().toISOString() }))); if (error) throw error;
+    },
+    async call(body) {
+      const { data, error } = await sb.functions.invoke('relances', { body });
+      if (error) { let m = error.message; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (e) {} throw new Error(m); }
+      return data;
+    }
+  };
+
+  window.OMR_AUTH = { start, signOut, listMembers, saveMember, removeMember, relances };
 }
 }
