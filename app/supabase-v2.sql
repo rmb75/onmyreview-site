@@ -368,7 +368,7 @@ do $$ begin
 exception when duplicate_object then null; when undefined_object then null; end $$;
 
 -- =====================================================================================
--- 13. Relances mail + Teams, par organisation (remplacent outbox / outbox_files / relance_config de la v1)
+-- 13. Relances par mail, par organisation (remplacent outbox / outbox_files / relance_config de la v1)
 create table if not exists public.omr_outbox (
   org_id      uuid not null references public.omr_orgs(id) on delete cascade,
   id          text not null,                -- campagne|réviseur|niveau
@@ -384,11 +384,9 @@ create table if not exists public.omr_outbox (
   subject     text,
   html        text,
   body        text,
-  teams_text  text,
   send_mail   boolean not null default true,
-  send_teams  boolean not null default true,
   status      text not null default 'pending' check (status in ('pending','sending','sent','error','skipped')),
-  channels    text,
+  channels    text,                         -- canal réellement utilisé : mail
   error       text,
   sent_at     timestamptz,
   attach_key  text,
@@ -412,7 +410,6 @@ create table if not exists public.omr_relance_config (
   org_id        uuid primary key references public.omr_orgs(id) on delete cascade,
   auto_enabled  boolean not null default false,
   from_email    text,
-  teams_webhook text,
   tool_url      text,
   updated_by    text,
   updated_at    timestamptz not null default now()

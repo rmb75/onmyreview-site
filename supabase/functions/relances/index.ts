@@ -1,5 +1,5 @@
 // OnMyReview — fonction « relances » (Supabase Edge Function).
-// Envoie les relances de revue par mail (Resend) et par Teams (flux « Workflows » de Teams).
+// Envoie les relances de revue par mail (Resend). Teams a été retiré : mail uniquement.
 // À créer dans Supabase > Edge Functions > Deploy a new function > Via Editor, nom : relances,
 // puis décocher « Verify JWT » (la fonction vérifie elle-même qui l'appelle).
 // Secret à ajouter dans Edge Functions > Secrets : RESEND_API_KEY.
@@ -9,7 +9,7 @@
 //  - { mode: 'cron', key }       : la planification (toutes les 15 min) envoie, organisation par organisation,
 //                                  les relances dont l'heure est passée ;
 //  - { mode: 'send', org, ids }  : un administrateur connecté de l'organisation envoie tout de suite des relances déjà déposées ;
-//  - { mode: 'test', org }       : un administrateur connecté s'envoie un mail et un message Teams d'essai.
+//  - { mode: 'test', org }       : un administrateur connecté s'envoie un mail d'essai.
 // Secret facultatif OMR_FROM_EMAIL : adresse d'expédition par défaut (ex. relances@onmyreview.com) si l'organisation n'en a pas.
 // Les mails de lancement et de relance emportent en pièce jointe l'Excel de revue du réviseur (table outbox_files).
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -72,38 +72,6 @@ async function sendMail(cfg: Row, r: Row, org: string) {
   if (!res.ok) throw new Error('mail refusé (' + res.status + ') : ' + (await res.text()).slice(0, 300));
 }
 
-// --- Teams (flux « Workflows » déclenché par un lien webhook) ---
-function card(r: Row, toolUrl?: string) {
-  const c: Row = {
-    $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
-    type: 'AdaptiveCard',
-    version: '1.4',
-    body: [{ type: 'TextBlock', text: r.teams_text || r.subject, wrap: true }],
-  };
-  if (toolUrl && /^https:\/\//.test(toolUrl)) c.actions = [{ type: 'Action.OpenUrl', title: 'Ouvrir mes revues', url: toolUrl }];
-  return c;
-}
-async function sendTeams(cfg: Row, r: Row) {
-  if (!cfg.teams_webhook) throw new Error('lien du flux Teams non renseigné (Paramètres)');
-  const c = card(r, cfg.tool_url);
-  const res = await fetch(cfg.teams_webhook, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      // champs lus par le flux « message personnel » (voir le guide) :
-      recipient: emails(r.to_email)[0] || '',
-      recipientName: r.to_name || '',
-      text: r.teams_text || '',
-      subject: r.subject || '',
-      card: c,
-      // format standard : fonctionne aussi tel quel avec les modèles Teams « publier dans un canal / une conversation »
-      type: 'message',
-      attachments: [{ contentType: 'application/vnd.microsoft.card.adaptive', contentUrl: null, content: c }],
-    }),
-  });
-  if (!res.ok) throw new Error('Teams refusé (' + res.status + ') : ' + (await res.text()).slice(0, 300));
-}
-
 // --- État des revues (pour ne pas relancer quelqu'un qui a fini entre-temps) ---
 async function loadCampaigns(org: string, ids: string[]): Promise<Row> {
   const out: Row = {};
@@ -145,7 +113,6 @@ async function deliver(org: string, cfg: Row, rows: Row[], camps: Row | null, ch
     }
     const done: string[] = [], errs: string[] = [];
     if (r.send_mail) { try { await sendMail(cfg, r, org); done.push('mail'); } catch (e) { errs.push(String((e as Error).message)); } }
-    if (r.send_teams && cfg.teams_webhook) { try { await sendTeams(cfg, r); done.push('Teams'); } catch (e) { errs.push(String((e as Error).message)); } }
     const status = done.length ? 'sent' : 'error';
     await db.from('omr_outbox').update({
       status, channels: done.join(' + ') || null, error: errs.join(' | ') || null,
@@ -214,12 +181,9 @@ Deno.serve(async (req) => {
         subject: 'Test OnMyReview : envoi des relances',
         html: '<p>Bonjour,</p><p>Ceci est un message d’essai envoyé par OnMyReview. Si vous le lisez, l’envoi des relances par mail fonctionne.</p>',
         body: 'Bonjour,\n\nCeci est un message d’essai envoyé par OnMyReview. Si vous le lisez, l’envoi des relances par mail fonctionne.',
-        teams_text: 'Test OnMyReview : si tu lis ce message, l’envoi des relances sur Teams fonctionne.',
       };
       const res: Row = {};
       try { await sendMail(cfg, r, org); res.mail = 'envoyé à ' + admin.email; } catch (e) { res.mail = 'échec : ' + (e as Error).message; }
-      if (cfg.teams_webhook) { try { await sendTeams(cfg, r); res.teams = 'envoyé'; } catch (e) { res.teams = 'échec : ' + (e as Error).message; } }
-      else res.teams = 'non configuré';
       return json({ ok: true, ...res });
     }
     return json({ error: 'mode inconnu' }, 400);

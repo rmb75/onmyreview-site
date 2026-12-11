@@ -295,7 +295,7 @@ if (C.url && C.key) {
   async function saveMember(m) { const { error } = await sb.from('omr_members').upsert(Object.assign({ org_id: org.id }, m)); if (error) throw error; }
   async function removeMember(email) { const { error } = await sb.from('omr_members').delete().eq('org_id', org.id).eq('email', email); if (error) throw error; }
 
-  /* Relances réelles (mail + Teams) : file d’attente « omr_outbox » de l’organisation, réglages et fonction « relances » (voir supabase-v2.sql). */
+  /* Relances réelles par mail : file d’attente « omr_outbox » de l’organisation, réglages et fonction « relances » (voir supabase-v2.sql). */
   const relances = {
     async getConfig() { const { data, error } = await sb.from('omr_relance_config').select('*').eq('org_id', org.id).maybeSingle(); if (error) throw error; return data || {}; },
     async setConfig(c) { const { error } = await sb.from('omr_relance_config').upsert(Object.assign({ org_id: org.id, updated_by: user.email, updated_at: new Date().toISOString() }, c)); if (error) throw error; },
