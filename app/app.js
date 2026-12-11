@@ -19,9 +19,27 @@ function lockId(){if(!AUTH)return;const R=AUTH.member.roles;if(!R.includes('admi
 function clean(){const o=Object.assign({},st);delete o._pi;delete o._ai;delete o._flags;return o}
 function sync(t){const e=$('#sync');e.textContent=t;e.title=t}
 function persist(){st.savedAt=Date.now();st._flags=null;I.index(st);
-  try{localStorage.setItem(LS,JSON.stringify(clean()))}catch(e){}
-  clearTimeout(saveT);saveT=setTimeout(pushDb,800);if(isAdmAuth()&&st.settings&&st.settings.auto&&st.settings.auto.enabled){clearTimeout(obT);obT=setTimeout(()=>outboxSync(true),4000)}sync(db&&dbReady?'Enregistrement…':'Enregistré sur cet appareil')}
+  if(!AUTH)try{localStorage.setItem(LS,JSON.stringify(clean()))}catch(e){}
+  clearTimeout(saveT);savePending=true;saveT=setTimeout(pushDb,800);if(isAdmAuth()&&st.settings&&st.settings.auto&&st.settings.auto.enabled){clearTimeout(obT);obT=setTimeout(()=>outboxSync(true),4000)}sync(db&&dbReady?'Enregistrement…':'Enregistré sur cet appareil')}
+/* Version entreprise (AUTH) : la base est la référence. Chaque élément modifié est envoyé séparément ;
+   la base refuse ce qui sort du périmètre du profil, et l'écran revient alors à l'état de la base. */
+let savePending=false,rmT=null,remotePending=false;
+function emptyState(){const s=I.sample().settings;s.rssi='';s.iamAdmin='';return {version:1,people:[],apps:[],roles:[],sod:[],accounts:[],campaigns:[],remediation:[],audit:[],reminders:[],exceptions:[],imports:[],settings:s,savedAt:0}}
+async function pushAuth(){
+  savePending=false;if(!db||!dbReady)return;if(dbBusy){dbDirty=true;return}dbBusy=true;
+  try{if(!AUTH.org.writable){sync('Lecture seule : abonnement à renouveler');toast('Lecture seule : la modification n’est pas enregistrée');loadState(db.current()||emptyState());render()}else{const n=await db.save(clean(),{admin:isAdmAuth()});sync(n?'Enregistré · partagé':'Synchronisé · partagé')}}
+  catch(e){sync('Modification refusée par la base');toast('Modification non enregistrée : '+(e.message||e));try{loadState(db.current()||emptyState());render()}catch(x){}}
+  dbBusy=false;if(dbDirty){dbDirty=false;pushAuth()}else if(remotePending){remotePending=false;applyRemote()}}
+function remoteChanged(){clearTimeout(rmT);rmT=setTimeout(applyRemote,700)}
+function applyRemote(){if(dbBusy||savePending){remotePending=true;return}const o=db.current();if(!o)return;loadState(o);render();sync('Mis à jour · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))}
+function orgBanner(){if(!AUTH||!AUTH.org)return '';const o=AUTH.org,adm=isAdmAuth();const sub=adm&&window.OMR_AUTH.subscribeUrl();
+  const btn=sub?' <a class="btn sm acc" href="'+esc(sub)+'" target="_blank" rel="noopener">S’abonner</a>':'';
+  if(!o.writable)return '<div class="warn" style="margin-bottom:14px"><b>'+esc(window.OMR_AUTH.statusLabel(o))+'.</b> Les données restent consultables mais ne peuvent plus être modifiées. '+(adm?'Souscrivez un abonnement pour continuer.':'Contactez votre administrateur IAM.')+btn+'</div>';
+  if(o.status==='trial'&&adm&&window.OMR_AUTH.daysLeft(o)<=7)return '<div class="note" style="margin-bottom:14px">'+esc(window.OMR_AUTH.statusLabel(o))+'.'+btn+'</div>';
+  if(o.status==='past_due'&&adm)return '<div class="warn" style="margin-bottom:14px">Le dernier paiement de l’abonnement n’a pas abouti. Mettez à jour votre moyen de paiement pour éviter le passage en lecture seule.'+(window.OMR_AUTH.portalUrl()?' <a class="btn sm" href="'+esc(window.OMR_AUTH.portalUrl())+'" target="_blank" rel="noopener">Gérer l’abonnement</a>':'')+'</div>';
+  return ''}
 async function pushDb(){
+  if(AUTH)return pushAuth();
   if(!db||!dbReady)return;if(dbBusy){dbDirty=true;return}dbBusy=true;
   try{const txt=JSON.stringify(clean()),CH=180000,n=Math.max(1,Math.ceil(txt.length/CH));
     for(let k=0;k<n;k++)await db.doc('ws/c'+k).set({d:txt.slice(k*CH,(k+1)*CH)});
@@ -33,7 +51,17 @@ function loadState(o){st=o;st.assign=st.assign||{};I.relink(st);['campaigns','re
 async function boot(){await boot0();if(isAdmAuth()){await outboxRefresh(true);if(A0().enabled)outboxSync(true)}else if(reconcileAuto()){persist();render()}}
 async function boot0(){
   if(window.OMR_AUTH){try{AUTH=await window.OMR_AUTH.start()}catch(e){$('#main').innerHTML='<p>Connexion impossible : '+esc(e.message)+'</p>';return}
-    $('#who').innerHTML='<span class="small" title="'+esc(AUTH.email)+'">'+esc(AUTH.name)+'</span> <button type="button" class="btn sm ghost" data-a="logout">Se déconnecter</button>';$('#who').hidden=false}
+    $('#who').innerHTML='<span class="small" title="'+esc(AUTH.email+' · '+AUTH.org.name)+'">'+esc(AUTH.name)+(AUTH.orgs.length>1?' · <a href="#" data-a="orgswitch" title="Changer d’organisation">'+esc(AUTH.org.name)+'</a>':'')+'</span> <button type="button" class="btn sm ghost" data-a="logout">Se déconnecter</button>';$('#who').hidden=false;
+    /* données lues uniquement dans la base, selon le profil ; aucune copie locale sur l'appareil */
+    try{localStorage.removeItem(LS)}catch(e){}
+    try{Object.assign(ui,JSON.parse(localStorage.getItem(LSUI)||'{}'),{sel:new Set(),imp:null})}catch(e){}
+    db=AUTH.db;sync('Chargement des données…');
+    let o=null;try{o=await db.load()}catch(e){$('#main').innerHTML='<p>Chargement impossible : '+esc(e.message)+'</p>';return}
+    if(o&&o.settings){loadState(o);dbReady=true;route();sync('Synchronisé · partagé')}
+    else if(isAdmAuth()&&AUTH.org.writable){const sd=AUTH.seed;loadState(sd&&typeof sd==='object'?sd:sd==='empty'?emptyState():I.sample());if(!sd||typeof sd!=='object')st.settings.orgName=AUTH.org.name;
+      dbReady=true;route();I.log(st,me(),'Données',sd&&typeof sd==='object'?'Reprise des données de la version précédente':'Création de l’espace « '+AUTH.org.name+' »');persist();render()}
+    else{loadState(emptyState());dbReady=true;route();sync('Aucune donnée pour le moment')}
+    db.subscribe(remoteChanged);return}
   let local=null;try{local=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
   try{Object.assign(ui,JSON.parse(localStorage.getItem(LSUI)||'{}'),{sel:new Set(),imp:null})}catch(e){}
   loadState(local||I.sample());
@@ -171,7 +199,7 @@ function render(){
   renderMain();saveUi();
 }
 function renderMain(){const ae=document.activeElement,id=ae&&ae.id,pos=ae&&ae.selectionStart;
-  let h='';try{h=VIEWS[ui.view]()}catch(e){h='<div class="warn">Erreur d’affichage : '+esc(e.message)+'</div>';console.error(e)}
+  let h='';try{h=orgBanner()+VIEWS[ui.view]()}catch(e){h='<div class="warn">Erreur d’affichage : '+esc(e.message)+'</div>';console.error(e)}
   $('#main').innerHTML=h;if(id){const e=document.getElementById(id);if(e&&e!==document.body){e.focus();try{if(pos!=null)e.setSelectionRange(pos,pos)}catch(x){}}}}
 
 /* ---------- vues ---------- */
@@ -533,7 +561,7 @@ VIEWS.parametres=()=>{const S=st.settings,AU=A0();
   '<div class="card"><h2>Circuit de revue</h2><div class="form"><label class="f">Rappel avant échéance (jours)<input type="number" min="0" id="sBefore" value="'+S.reminderBefore+'"></label><label class="f">Escalade après retard de (jours)<input type="number" min="1" id="sEsc" value="'+S.escalateAfter+'"></label><label class="f">RSSI (destinataire des escalades)<select id="sRssi">'+peopleOpts(S.rssi,'—')+'</select></label><label class="f">Administrateur IAM (réviseur par défaut)<select id="sAdm">'+peopleOpts(S.iamAdmin,'—')+'</select></label><label class="f">Accès non revus à la clôture<select id="sClose">'+opts([['revoke','Révoquer par défaut'],['keep','Signaler comme non revus']],S.closePolicy||'revoke')+'</select></label><label class="f full" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="sJust"'+(S.justifyKeep?' checked':'')+' style="min-height:20px;width:20px"> Exiger une justification pour maintenir un accès signalé (sévérité élevée ou critique)</label></div></div></div>'+
   (isAdmAuth()?rlCard(AU):'<div class="card" style="margin-top:16px"><h2>Relances automatiques (Outlook + Teams via Power Automate)</h2><div class="form"><label class="f full" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="aOn"'+(AU.enabled?' checked':'')+' style="min-height:20px;width:20px"> Activer : mon flux Power Automate envoie les relances à ma place</label><label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="aMail"'+(AU.mail?' checked':'')+' style="min-height:20px;width:20px"> Mail Outlook</label><label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="aTeams"'+(AU.teams?' checked':'')+' style="min-height:20px;width:20px"> Message Teams</label><label class="f">Heure d’envoi<input type="time" id="aHour" value="'+esc(AU.hour)+'"></label><label class="f">Ton des messages<select id="aTone">'+opts([['vous','Vouvoiement'],['tu','Tutoiement']],AU.tone)+'</select></label><label class="f">Relance 2 à J+ (0 = aucune)<input type="number" min="0" id="aR2" value="'+st.settings.relance2+'"></label><label class="f">Signature (ton nom)<input id="aSender" value="'+esc(AU.sender)+'" placeholder="'+esc(pn(me()))+'"></label><label class="f full">Lien de l’outil à mettre dans les messages<input id="aUrl" value="'+esc(AU.toolUrl)+'" placeholder="https://claude.ai/…"></label><label class="f full">Chemin du planning dans OneDrive<input id="aPath" value="'+esc(AU.path)+'"></label></div><div class="row" style="margin-top:10px"><button class="btn sm" data-a="paguide">Guide Power Automate</button></div></div>')+
   '<div class="row" style="margin:14px 0"><button class="btn pri" data-a="saveset">Enregistrer les paramètres</button></div>'+
-  membersCard()+'<div class="card"><h2>Données</h2><p class="small mute">État : '+esc($('#sync').textContent)+(AUTH?'. Les données sont enregistrées dans la base OnMyReview de votre entreprise : seuls les utilisateurs autorisés, connectés avec leur compte professionnel, y ont accès.</p>':'. Les données sont enregistrées dans l’espace partagé de cette page : toute personne avec qui vous la partagez en modification voit les mêmes données.</p>')+'<div class="row"><button class="btn" data-a="backup">Sauvegarder (JSON)</button><label class="btn" style="cursor:pointer">Restaurer une sauvegarde<input type="file" id="restore" accept=".json" style="display:none"></label><button class="btn" data-a="resetdemo">Recharger les données d’exemple</button><button class="btn" data-a="wipe" style="color:var(--red)">Tout effacer</button></div></div>';
+  orgCard()+membersCard()+'<div class="card"><h2>Données</h2><p class="small mute">État : '+esc($('#sync').textContent)+(AUTH?'. Les données sont enregistrées dans la base OnMyReview de votre entreprise : seuls les utilisateurs autorisés, connectés avec leur compte professionnel, y ont accès.</p>':'. Les données sont enregistrées dans l’espace partagé de cette page : toute personne avec qui vous la partagez en modification voit les mêmes données.</p>')+'<div class="row"><button class="btn" data-a="backup">Sauvegarder (JSON)</button><label class="btn" style="cursor:pointer">Restaurer une sauvegarde<input type="file" id="restore" accept=".json" style="display:none"></label><button class="btn" data-a="resetdemo">Recharger les données d’exemple</button><button class="btn" data-a="wipe" style="color:var(--red)">Tout effacer</button></div></div>';
 };
 
 function rlCard(AU){const chk=(id,on,t)=>'<label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+' style="min-height:20px;width:20px"> '+t+'</label>';
@@ -546,6 +574,11 @@ function rlCard(AU){const chk=(id,on,t)=>'<label class="f" style="display:flex;g
   '<label class="f full">Adresse d’expédition des mails (domaine vérifié chez Resend)<input id="aFrom" value="'+esc(C.from_email||'')+'" placeholder="relances@onmyreview.com"></label>'+
   '<label class="f full">Lien du flux Teams (Workflows, facultatif)<input id="aHook" value="'+esc(C.teams_webhook||'')+'" placeholder="https://…logic.azure.com/… ou https://…powerplatform.com/…"></label></div>'+
   '<p class="small mute" style="margin:10px 0 0">Les mails partent de cette adresse avec ton nom, et les réponses arrivent dans ta boîte ('+esc(AUTH.email)+'). Le message Teams, plus court, est posté par le flux Teams de l’entreprise.</p><div class="row" style="margin-top:10px"><button class="btn sm" data-a="rltest">Envoyer un test</button></div></div>'}
+/* ---------- organisation et abonnement (version entreprise) ---------- */
+function orgCard(){if(!isAdmAuth())return '';const o=AUTH.org,A_=window.OMR_AUTH,sub=A_.subscribeUrl(),por=A_.portalUrl();
+  return '<div class="card" style="margin-bottom:16px"><h2>Organisation et abonnement</h2><div class="form"><label class="f">Nom de l’organisation<input id="orgN" value="'+esc(o.name)+'" maxlength="120"></label><div class="f">Statut<div style="padding:10px 0"><span class="chip '+(o.writable?(o.status==='active'?'ok':'med'):'crit')+'">'+esc(A_.statusLabel(o))+'</span>'+(o.seats?' <span class="small mute">· '+o.seats+' utilisateurs maximum</span>':'')+'</div></div></div>'+
+  '<p class="small mute">Les données de votre organisation sont séparées de celles des autres clients OnMyReview, et la base ne renvoie à chaque utilisateur que ce que son profil l’autorise à voir.</p>'+
+  '<div class="row"><button class="btn sm" data-a="orgname">Renommer</button>'+(o.status!=='active'&&sub?'<a class="btn sm acc" href="'+esc(sub)+'" target="_blank" rel="noopener">S’abonner</a>':'')+(o.status!=='trial'&&por?'<a class="btn sm" href="'+esc(por)+'" target="_blank" rel="noopener">Gérer l’abonnement et les factures</a>':'')+(!sub&&o.status!=='active'?'<a class="btn sm" href="mailto:contact@onmyreview.com?subject='+encodeURIComponent('Abonnement OnMyReview – '+o.name)+'">Nous contacter pour s’abonner</a>':'')+'<button class="btn sm ghost" data-a="orgswitch">Changer ou créer une organisation</button></div></div>'}
 /* ---------- utilisateurs autorisés (connexion entreprise) ---------- */
 const RLAB={admin:'Admin IAM / RSSI',owner:'Propriétaire d’application',manager:'Manager',auditor:'Auditeur'};
 function membersCard(){if(!isAdmAuth())return '';
@@ -556,6 +589,8 @@ function membersCard(){if(!isAdmAuth())return '';
 /* ---------- actions ---------- */
 const ACT={};
 ACT.logout=()=>{try{localStorage.removeItem(LS)}catch(e){}window.OMR_AUTH.signOut()};
+ACT.orgswitch=()=>window.OMR_AUTH.switchOrg();
+ACT.orgname=async()=>{const n=mval('orgN');if(n.length<2)return toast('Nom trop court');try{await window.OMR_AUTH.renameOrg(n)}catch(e){return toast('Renommage impossible : '+e.message)}st.settings.orgName=n;I.log(st,me(),'Paramètres','Organisation renommée : '+n);persist();render();toast('Organisation renommée')};
 ACT.memedit=d=>{const m=d.e?(ui.members||[]).find(x=>x.email===d.e):{email:'',roles:['manager'],person_id:''};if(!m)return;
   modal('<h2>'+(d.e?'Modifier l’accès de '+esc(m.email):'Ajouter un utilisateur')+'</h2><div class="form"><label class="f full">Email professionnel (celui du compte Microsoft ou Google)<input id="muE" type="email" value="'+esc(m.email)+'"'+(d.e?' readonly':'')+' placeholder="prenom.nom@entreprise.com"></label><div class="f full">Profils'+Object.keys(RLAB).map(r=>'<label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:6px"><input type="checkbox" class="muR" value="'+r+'"'+(m.roles.includes(r)?' checked':'')+' style="min-height:20px;width:20px"> '+esc(RLAB[r])+' <span class="small mute">'+esc(PROFDESC[r]||'')+'</span></label>').join('')+'</div><label class="f full">Personne dans le référentiel RH<select id="muP">'+peopleOpts(m.person_id,'— Rapprochement automatique par email —',()=>true)+'</select></label></div><div class="ft"><button class="btn" data-a="close">Annuler</button><button class="btn pri" data-a="memsave" data-e="'+esc(d.e||'')+'">Enregistrer</button></div>')};
 ACT.memsave=async d=>{const email=(d.e||mval('muE')).toLowerCase();const roles=[...document.querySelectorAll('.muR:checked')].map(x=>x.value);
@@ -690,9 +725,9 @@ ACT.impapp=d=>{ui.imp={step:1,type:'accounts',appId:d.id,newApp:''}};
 ACT.saveset=()=>{const S=st.settings;S.inactiveDays=Math.max(1,+mval('sInact')||90);S.maxRoles=Math.max(1,+mval('sMax')||4);S.privKeywords=mval('sPriv');S.genericPatterns=mval('sGen');S.dormantNever=$('#sNever').checked;S.reminderBefore=+mval('sBefore')||0;S.escalateAfter=Math.max(1,+mval('sEsc')||7);S.rssi=mval('sRssi');S.iamAdmin=mval('sAdm');S.closePolicy=mval('sClose');S.justifyKeep=$('#sJust').checked;const AU=A0();const was=AU.enabled;AU.enabled=$('#aOn').checked;AU.mail=$('#aMail').checked;AU.teams=$('#aTeams').checked;AU.hour=mval('aHour')||'09:00';AU.tone=mval('aTone');AU.sender=mval('aSender');AU.toolUrl=mval('aUrl');if($('#aTest'))AU.testMode=$('#aTest').checked;if($('#aPath'))AU.path=mval('aPath');if(isAdmAuth()&&$('#aFrom')){const cf={auto_enabled:AU.enabled,from_email:mval('aFrom').trim().toLowerCase(),teams_webhook:mval('aHook').trim(),tool_url:AU.toolUrl};RL().setConfig(cf).then(()=>{ui.rcfg=Object.assign(ui.rcfg||{},cf);delete ui.rcfg._err;outboxSync(false)}).catch(e=>toast('Réglages d’envoi non enregistrés : '+e.message))}S.relance2=Math.max(0,+mval('aR2')||0);if(was!==AU.enabled)I.log(st,me(),'Relance','Envoi automatique '+(AU.enabled?'activé':'désactivé'));I.log(st,me(),'Paramètres','Paramètres de détection et de relance mis à jour');persist();render();toast('Paramètres enregistrés')};
 ACT.backup=()=>saveFile('sauvegarde_revue_habilitations_'+I.iso(new Date())+'.json',JSON.stringify(clean(),null,1));
 ACT.resetdemo=()=>modal('<h2>Recharger les données d’exemple ?</h2><p>Toutes les données actuelles (imports, campagnes, décisions, journal) seront remplacées pour tous les utilisateurs de cette page. Pensez à faire une sauvegarde.</p><div class="ft"><button class="btn" data-a="close">Annuler</button><button class="btn acc" data-a="doreset">Remplacer</button></div>');
-ACT.doreset=()=>{loadState(I.sample());closeModal();persist();render();toast('Données d’exemple rechargées')};
+ACT.doreset=async()=>{if(AUTH){try{await db.wipe()}catch(e){return toast('Effacement impossible : '+e.message)}}loadState(I.sample());closeModal();persist();render();toast('Données d’exemple rechargées')};
 ACT.wipe=()=>modal('<h2>Tout effacer ?</h2><p>Personnes, applications, comptes, campagnes et journal seront supprimés pour tous les utilisateurs de cette page. Les paramètres sont conservés.</p><div class="ft"><button class="btn" data-a="close">Annuler</button><button class="btn pri" data-a="dowipe" style="background:var(--red);border-color:var(--red)">Tout effacer</button></div>');
-ACT.dowipe=()=>{const s=st.settings;loadState({version:1,people:[],apps:[],roles:[],sod:[],accounts:[],campaigns:[],remediation:[],audit:[],reminders:[],exceptions:[],imports:[],settings:s,savedAt:0});I.log(st,me(),'Données','Effacement complet des données');closeModal();persist();ui.imp=null;location.hash='import';render()};
+ACT.dowipe=async()=>{const s=st.settings;if(AUTH){try{await db.wipe()}catch(e){return toast('Effacement impossible : '+e.message)}}loadState({version:1,people:[],apps:[],roles:[],sod:[],accounts:[],campaigns:[],remediation:[],audit:[],reminders:[],exceptions:[],imports:[],settings:s,savedAt:0});I.log(st,me(),'Données','Effacement complet des données');closeModal();persist();ui.imp=null;location.hash='import';render()};
 
 const CHG={
   onbehalf:v=>{ui.onBehalf=v;ui.sel.clear();renderMain()},

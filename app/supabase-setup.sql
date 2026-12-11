@@ -1,3 +1,5 @@
+-- ⚠️ VERSION 1 (une seule entreprise, données en un seul bloc). Remplacée par supabase-v2.sql (multi-organisations,
+-- droits par profil vérifiés par la base). Conservée pour la reprise des données existantes : ne plus la lancer.
 -- OnMyReview : installation de la base Supabase (à coller une seule fois dans Supabase > SQL Editor > New query > Run)
 -- AVANT de lancer : remplacez VOTRE.EMAIL@entreprise.com (tout en bas) par l'adresse de votre compte professionnel.
 

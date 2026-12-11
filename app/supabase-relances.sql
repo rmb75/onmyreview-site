@@ -1,3 +1,4 @@
+-- ⚠️ VERSION 1. Remplacée par la partie « Relances » de supabase-v2.sql (tables omr_outbox, omr_relance_config…). Ne plus la lancer.
 -- OnMyReview : envoi réel des relances (mail + Teams) et relances automatiques.
 -- À coller une seule fois dans Supabase > SQL Editor > New query > Run,
 -- APRÈS supabase-setup.sql et APRÈS avoir créé la fonction « relances » (Edge Functions).
