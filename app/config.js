@@ -18,5 +18,5 @@ window.OMR_CONFIG = {
   trialDays: 30,  // affichage seulement : la durée réelle est fixée dans la base (omr_orgs.trial_ends_at)
   // Abonnement Stripe (facultatif) : lien de paiement Stripe et lien du portail client Stripe.
   // Vides = bouton « Nous contacter pour s'abonner ».
-  stripe: { paymentLink: '', portalUrl: '' }
+  stripe: { paymentLink: 'https://buy.stripe.com/test_eVqaEZ1E47XD7Rzf15cV200', portalUrl: 'https://billing.stripe.com/p/login/test_eVqaEZ1E47XD7Rzf15cV200' }  // liens de TEST : à remplacer par les liens live avant la vente
 };
