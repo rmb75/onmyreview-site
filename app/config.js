@@ -11,5 +11,12 @@ window.OMR_CONFIG = {
   url: 'https://ppfzsekvkisncibwihtt.supabase.co',
   key: 'sb_publishable_HaOjQfHxR6-lHaiPBwsbPg_NIO45IG_',
   // Boutons de connexion proposés : 'azure' = Microsoft (Entra ID / Microsoft 365), 'google' = Google Workspace
-  providers: ['google']  // ajouter 'azure' quand Microsoft Entra ID est configuré dans Supabase
+  providers: ['google'],  // ajouter 'azure' quand Microsoft Entra ID est configuré dans Supabase
+  // Inscription libre : une personne dont le compte n'est rattaché à aucune entreprise peut créer l'espace de la sienne
+  // (elle en devient l'administrateur, avec une période d'essai). false = accès uniquement sur invitation.
+  signup: true,
+  trialDays: 30,  // affichage seulement : la durée réelle est fixée dans la base (omr_orgs.trial_ends_at)
+  // Abonnement Stripe (facultatif) : lien de paiement Stripe et lien du portail client Stripe.
+  // Vides = bouton « Nous contacter pour s'abonner ».
+  stripe: { paymentLink: '', portalUrl: '' }
 };
