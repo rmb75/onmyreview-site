@@ -7,8 +7,8 @@ const C = window.OMR_CONFIG || {};
 if (C.url && C.key) {
   const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let sb = null, user = null, member = null, org = null, orgs = [];
-  const ORGK = 'omr-org';
+  let sb = null, user = null, member = null, org = null, orgs = [], superAdmin = false;
+  const ORGK = 'omr-org', CONK = 'omr-console';
 
   function loadSdk() {
     if (window.supabase && window.supabase.createClient) return Promise.resolve();
@@ -76,6 +76,7 @@ if (C.url && C.key) {
         '<div class="card" id="omrCard"></div></div>';
       document.body.appendChild(o);
     }
+    o.querySelector('.wrap').style.cssText = ''; { const pi = o.querySelector('.pitch'); if (pi) pi.style.display = ''; }
     o.querySelector('#omrCard').innerHTML =
       '<div style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;margin-bottom:18px"><svg width="32" height="32" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="2" width="26" height="26" rx="7" fill="#0875e1"/><path d="M9 15.5l4 4 8-9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="6" r="4" fill="#f38b00"/></svg>OnMyReview</div>' +
       html + '<div class="foot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Accès réservé · compte de votre entreprise et MFA</div>';
@@ -109,30 +110,92 @@ if (C.url && C.key) {
   const ERR = t => t ? '<p role="alert" style="background:#fff4e5;color:#a85700;border-radius:8px;padding:10px 12px;font-size:14px;margin:0 0 12px">' + esc(t) + '</p>' : '';
 
   function deniedScreen(email) {
-    const o = screen('<h1 style="font-size:18px;margin:0 0 6px">Accès non autorisé</h1>' + P_('Le compte <b>' + esc(email) + '</b> est bien reconnu par votre entreprise, mais il n’a pas encore accès à OnMyReview. Demandez à l’administrateur IAM de vous ajouter dans Paramètres &gt; Utilisateurs autorisés.') + '<button type="button" id="omrOut" style="' + PBTN + '">Changer de compte</button>');
+    const o = screen('<h1 style="font-size:18px;margin:0 0 6px">Accès non autorisé</h1>' +
+      P_('Le compte <b>' + esc(email) + '</b> n’a pas été invité sur OnMyReview.') +
+      P_('Contactez l’administrateur IAM de votre entreprise : lui seul peut vous donner accès, depuis Paramètres &gt; Utilisateurs autorisés. Vérifiez aussi que vous utilisez bien votre adresse professionnelle.') +
+      P_('Votre entreprise n’utilise pas encore OnMyReview ? <a href="https://onmyreview.com/#demo" style="color:#0875e1;font-weight:600">Demandez une démo</a>.') +
+      '<button type="button" id="omrOut" style="' + PBTN + '">Changer de compte</button>');
     o.querySelector('#omrOut').onclick = () => signOut();
   }
 
-  /* Inscription : création de l'espace de l'entreprise (organisation), avec période d'essai */
-  function createOrgScreen(email, first, msg) {
+  /* Console du super-administrateur OnMyReview : création des entreprises clientes et de leur premier administrateur IAM.
+     Tout est vérifié par la base (fonctions omr_sa_*, voir supabase-v3-acces.sql) : un autre compte ne peut rien y faire. */
+  const INP = 'width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d3dbe5;border-radius:10px;font:14px var(--ff,system-ui)';
+  const LBL = 'display:block;font-size:13px;font-weight:600;margin:0 0 6px';
+  const OK_ = t => t ? '<p role="status" style="background:#e8f6ee;color:#1d6b3f;border-radius:8px;padding:10px 12px;font-size:14px;margin:0 0 12px">' + esc(t) + '</p>' : '';
+  const STATUS = { trial: 'Essai', active: 'Abonnement actif', past_due: 'Paiement en retard', canceled: 'Suspendu' };
+  const domList = v => String(v || '').split(/[\s,;]+/).map(x => x.trim().toLowerCase().replace(/^.*@/, '')).filter(Boolean);
+  function wide(o) {
+    const wrap = o.querySelector('.wrap'); wrap.style.gridTemplateColumns = 'minmax(0,1fr)'; wrap.style.maxWidth = '1040px';
+    const pitch = o.querySelector('.pitch'); if (pitch) pitch.style.display = 'none';
+    return o.querySelector('#omrCard');
+  }
+  async function consoleScreen(msg, okMsg) {
+    wide(screen('<p style="margin:0;color:#5b6879">Chargement de la console…</p>'));
+    let list = [], err = msg || '';
+    try { const { data, error } = await sb.rpc('omr_sa_orgs'); if (error) throw error; list = data || []; } catch (e) { err = 'Liste indisponible : ' + e.message; }
+    const row = x => '<tr style="border-top:1px solid #e3e8ef"><td style="padding:10px 8px;vertical-align:top"><b>' + esc(x.name) + '</b><br><span style="font-size:12px;color:#5b6879">Créée le ' + fdate(x.created_at) + '</span></td>' +
+      '<td style="padding:10px 8px;vertical-align:top;font-size:13px">' + esc(STATUS[x.status] || x.status) + (x.status === 'trial' ? '<br><span style="color:#5b6879">jusqu’au ' + fdate(x.trial_ends_at) + '</span>' : '') + '</td>' +
+      '<td style="padding:10px 8px;vertical-align:top;font-size:13px">' + (x.admins || []).map(esc).join('<br>') + '<br><span style="color:#5b6879">' + x.members + ' utilisateur(s)' + (x.seats ? ' / ' + x.seats : '') + '</span></td>' +
+      '<td style="padding:10px 8px;vertical-align:top;font-size:13px">' + ((x.allowed_domains || []).length ? x.allowed_domains.map(esc).join(', ') : '<span style="color:#a85700">toutes adresses</span>') + '</td>' +
+      '<td style="padding:10px 8px;vertical-align:top;text-align:right;white-space:nowrap"><button type="button" data-ed="' + esc(x.id) + '" style="' + GBTN + ';padding:7px 10px;font-size:13px">Modifier</button></td></tr>';
+    const card = wide(screen(
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h1 style="font-size:18px;margin:0">Console OnMyReview · super-administrateur</h1>' +
+      '<div style="display:flex;gap:8px"><button type="button" id="omrConGo" style="' + PBTN + '">Ouvrir un espace</button><button type="button" id="omrConOut" style="' + GBTN + '">Se déconnecter</button></div></div>' +
+      P_('Vous seul pouvez ouvrir l’espace d’une entreprise cliente. Vous y nommez son premier administrateur IAM, qui invite ensuite ses utilisateurs. Un compte qui n’a été invité dans aucune entreprise voit « Accès non autorisé ».') +
+      ERR(err) + OK_(okMsg) +
+      '<details' + (list.length ? '' : ' open') + ' style="border:1px solid #d3dbe5;border-radius:12px;padding:12px 14px;margin-bottom:16px"><summary style="font-weight:600;cursor:pointer">+ Créer une entreprise cliente</summary>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px">' +
+      '<div><label style="' + LBL + '" for="saN">Nom de l’entreprise</label><input id="saN" maxlength="120" placeholder="ex. Société Exemple" style="' + INP + '"></div>' +
+      '<div><label style="' + LBL + '" for="saE">Email de son administrateur IAM</label><input id="saE" type="email" placeholder="prenom.nom@client.fr" style="' + INP + '"></div>' +
+      '<div><label style="' + LBL + '" for="saD">Domaines mail autorisés</label><input id="saD" placeholder="client.fr (vide = toutes adresses)" style="' + INP + '"></div>' +
+      '<div><label style="' + LBL + '" for="saT">Jours d’essai</label><input id="saT" type="number" min="0" max="365" value="' + (C.trialDays || 30) + '" style="' + INP + '"></div></div>' +
+      '<p style="margin:10px 0 12px;font-size:12.5px;color:#5b6879">Conseil : indiquez le domaine de l’entreprise (rempli d’office depuis l’email de l’administrateur). La base refusera alors toute adresse Gmail ou d’un autre domaine dans cet espace.</p>' +
+      '<button type="button" id="saGo" style="' + PBTN + '">Créer l’entreprise</button></details>' +
+      '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;font-size:12px;color:#5b6879;text-transform:uppercase;letter-spacing:.03em"><th style="padding:6px 8px">Entreprise</th><th style="padding:6px 8px">Statut</th><th style="padding:6px 8px">Administrateurs</th><th style="padding:6px 8px">Domaines</th><th></th></tr></thead><tbody>' +
+      (list.length ? list.map(row).join('') : '<tr><td colspan="5" style="padding:12px 8px;color:#5b6879">Aucune entreprise pour le moment.</td></tr>') + '</tbody></table></div>'));
     return new Promise(resolve => {
-      const o = screen('<h1 style="font-size:18px;margin:0 0 6px">' + (first ? 'Créer l’espace de votre entreprise' : 'Nouvelle organisation') + '</h1>' +
-        (first ? P_('Le compte <b>' + esc(email) + '</b> n’est rattaché à aucune entreprise sur OnMyReview. Si votre entreprise utilise déjà OnMyReview, demandez à son administrateur IAM de vous ajouter. Sinon, créez votre espace : vous en serez l’administrateur, avec ' + (C.trialDays || 30) + ' jours d’essai gratuit.') : P_('Chaque organisation a ses propres données et ses propres utilisateurs.')) +
-        ERR(msg) +
-        '<label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px" for="omrOrgName">Nom de l’entreprise</label><input id="omrOrgName" maxlength="120" placeholder="ex. Société Exemple" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #d3dbe5;border-radius:10px;font:15px var(--ff,system-ui);margin-bottom:14px">' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="omrCreate" style="' + PBTN + '">Créer mon espace</button><button type="button" id="omrBack" style="' + GBTN + '">' + (first ? 'Changer de compte' : 'Retour') + '</button></div>');
-      const inp = o.querySelector('#omrOrgName'); inp.focus();
-      o.querySelector('#omrBack').onclick = () => first ? signOut() : resolve(null);
-      const go = async () => {
-        const name = inp.value.trim();
-        if (name.length < 2) { inp.focus(); return; }
-        o.querySelector('#omrCreate').disabled = true;
-        const { data, error } = await sb.rpc('omr_create_org', { p_name: name });
-        if (error) { resolve(createOrgScreen(email, first, 'Création impossible : ' + error.message)); return; }
-        resolve(data);
+      const q = id => card.querySelector(id);
+      q('#omrConOut').onclick = () => signOut();
+      q('#omrConGo').onclick = () => resolve(null);
+      const e = q('#saE'), d = q('#saD');
+      e.onchange = () => { if (!d.value.trim() && /@/.test(e.value) && !/@(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|orange|free|sfr|laposte|wanadoo)\./i.test(e.value)) d.value = e.value.trim().toLowerCase().split('@')[1]; };
+      q('#saGo').onclick = async () => {
+        const name = q('#saN').value.trim(), em = e.value.trim().toLowerCase(), doms = domList(d.value), days = parseInt(q('#saT').value, 10);
+        if (name.length < 2) return q('#saN').focus();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return e.focus();
+        q('#saGo').disabled = true;
+        const { error } = await sb.rpc('omr_sa_create_org', { p_name: name, p_admin_email: em, p_domains: doms, p_trial_days: isNaN(days) ? 30 : days });
+        resolve(error ? consoleScreen('Création impossible : ' + error.message) : consoleScreen('', 'Entreprise « ' + name + ' » créée. Prévenez ' + em + ' : il ou elle peut se connecter sur ' + location.origin + location.pathname + ' avec ce compte.'));
       };
-      o.querySelector('#omrCreate').onclick = go;
-      inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+      card.querySelectorAll('button[data-ed]').forEach(b => b.onclick = () => resolve(editOrgScreen(list.find(x => x.id === b.dataset.ed))));
+    });
+  }
+  function editOrgScreen(x, msg) {
+    const toDate = v => v ? new Date(v).toISOString().slice(0, 10) : '';
+    const html = '<h1 style="font-size:18px;margin:0 0 6px">' + esc(x.name) + '</h1>' + P_('Créée le ' + fdate(x.created_at) + ' par ' + esc(x.created_by) + '.') + ERR(msg) +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">' +
+      '<div><label style="' + LBL + '" for="seS">Statut</label><select id="seS" style="' + INP + '">' + Object.keys(STATUS).map(k => '<option value="' + k + '"' + (k === x.status ? ' selected' : '') + '>' + STATUS[k] + '</option>').join('') + '</select></div>' +
+      '<div><label style="' + LBL + '" for="seT">Fin de l’essai</label><input id="seT" type="date" value="' + toDate(x.trial_ends_at) + '" style="' + INP + '"></div>' +
+      '<div><label style="' + LBL + '" for="seD">Domaines mail autorisés</label><input id="seD" value="' + esc((x.allowed_domains || []).join(', ')) + '" placeholder="vide = toutes adresses" style="' + INP + '"></div>' +
+      '<div><label style="' + LBL + '" for="seP">Places (vide = illimité)</label><input id="seP" type="number" min="1" value="' + (x.seats || '') + '" style="' + INP + '"></div>' +
+      '<div><label style="' + LBL + '" for="seA">Ajouter un administrateur IAM</label><input id="seA" type="email" placeholder="prenom.nom@client.fr" style="' + INP + '"></div></div>' +
+      '<p style="margin:10px 0 12px;font-size:12.5px;color:#5b6879">« Suspendu » met l’espace en lecture seule. Administrateurs actuels : ' + ((x.admins || []).map(esc).join(', ') || 'aucun') + '.</p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="seGo" style="' + PBTN + '">Enregistrer</button><button type="button" id="seBack" style="' + GBTN + '">Retour</button></div>';
+    const card = wide(screen(html));
+    return new Promise(resolve => {
+      const q = id => card.querySelector(id);
+      q('#seBack').onclick = () => resolve(consoleScreen());
+      q('#seGo').onclick = async () => {
+        q('#seGo').disabled = true;
+        const seats = parseInt(q('#seP').value, 10), t = q('#seT').value;
+        const { error } = await sb.rpc('omr_sa_update_org', { p_org: x.id, p_status: q('#seS').value, p_trial_ends_at: t ? new Date(t + 'T23:59:59').toISOString() : null,
+          p_domains: domList(q('#seD').value), p_seats: isNaN(seats) ? null : seats, p_clear_seats: isNaN(seats) });
+        if (error) return resolve(editOrgScreen(x, 'Enregistrement impossible : ' + error.message));
+        const adm = q('#seA').value.trim().toLowerCase();
+        if (adm) { const r = await sb.rpc('omr_sa_add_admin', { p_org: x.id, p_email: adm }); if (r.error) return resolve(editOrgScreen(x, 'Administrateur non ajouté : ' + r.error.message)); }
+        resolve(consoleScreen('', 'Entreprise « ' + x.name + ' » mise à jour.'));
+      };
     });
   }
 
@@ -168,9 +231,9 @@ if (C.url && C.key) {
     return new Promise(resolve => {
       const o = screen('<h1 style="font-size:18px;margin:0 0 6px">Choisir une organisation</h1>' + P_('Votre compte a accès à plusieurs organisations.') +
         list.map(x => '<button type="button" data-o="' + esc(x.id) + '" style="' + GBTN + ';display:block;width:100%;text-align:left;margin-bottom:8px">' + esc(x.name) + '<br><span style="font-weight:400;font-size:12.5px;color:#5b6879">' + esc(statusLabel(x)) + '</span></button>').join('') +
-        '<button type="button" id="omrNew" style="' + GBTN + ';margin-top:6px">+ Créer une autre organisation</button>');
+        (superAdmin ? '<button type="button" id="omrNew" style="' + GBTN + ';margin-top:6px">Console OnMyReview (super-administrateur)</button>' : ''));
       o.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => resolve(b.dataset.o));
-      o.querySelector('#omrNew').onclick = () => resolve('__new');
+      if (superAdmin) o.querySelector('#omrNew').onclick = () => resolve('__console');
     });
   }
   const fdate = d => d ? new Date(d).toLocaleDateString('fr-FR') : '';
@@ -249,22 +312,33 @@ if (C.url && C.key) {
     const email = (user.email || '').toLowerCase();
     const loadOrgs = async () => { const { data, error } = await sb.rpc('omr_my_orgs'); if (error) throw new Error(/omr_my_orgs|function|schema cache/i.test(error.message) ? 'la base n’est pas à jour (script supabase-v2.sql à lancer)' : error.message); return data || []; };
     orgs = await loadOrgs();
-    let seed = null, created = null;
-    if (!orgs.length) {
-      if (C.signup === false) { deniedScreen(user.email); return new Promise(() => {}); }
-      created = await createOrgScreen(email, true);
-      orgs = await loadOrgs();
-    }
-    let want = created || localStorage.getItem(ORGK) || '';
-    while (!orgs.find(x => x.id === want)) {
+    try { const r = await sb.rpc('omr_is_superadmin'); superAdmin = !r.error && r.data === true; } catch (e) { superAdmin = false; }
+    let seed = null;
+    /* Pas d'inscription libre : un compte qui n'a été invité dans aucune entreprise n'entre pas (la base le refuse aussi). */
+    let showConsole = superAdmin && (!orgs.length || sessionStorage.getItem(CONK) === '1');
+    try { sessionStorage.removeItem(CONK); } catch (e) {}
+    if (!orgs.length && !superAdmin) { deniedScreen(user.email); return new Promise(() => {}); }
+    let want = localStorage.getItem(ORGK) || '';
+    for (;;) {
+      if (showConsole) {
+        await consoleScreen(); orgs = await loadOrgs(); showConsole = false;
+        if (!orgs.length) { showConsole = true; continue; }
+        want = orgs.length === 1 ? orgs[0].id : '';
+      }
+      if (orgs.find(x => x.id === want)) break;
       if (orgs.length === 1) { want = orgs[0].id; break; }
       want = await chooseOrgScreen(orgs);
-      if (want === '__new') { const n = await createOrgScreen(email, false); orgs = await loadOrgs(); want = n || ''; if (n) created = n; }
+      if (want === '__console') showConsole = true;
     }
     org = orgs.find(x => x.id === want);
     try { localStorage.setItem(ORGK, org.id); } catch (e) {}
     member = { email, roles: org.roles || [], person_id: org.person_id || null };
-    if (created && org.roles.includes('admin')) {
+    /* Premier passage de l'administrateur dans un espace neuf (ouvert depuis la console) : choix des données de départ */
+    let isEmpty = false;
+    if (org.roles.includes('admin') && org.writable) {
+      try { const { count, error } = await sb.from('omr_records').select('id', { count: 'exact', head: true }).eq('org_id', org.id); isEmpty = !error && count === 0; } catch (e) {}
+    }
+    if (isEmpty) {
       screen('<p style="margin:0;color:var(--mute,#5b6879)">Préparation de votre espace…</p>');
       const legacy = await legacyState();
       const v = await seedScreen(legacy);
@@ -282,6 +356,7 @@ if (C.url && C.key) {
       name: (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || user.email };
   }
   function switchOrg() { try { localStorage.removeItem(ORGK); } catch (e) {} location.reload(); }
+  function openConsole() { try { sessionStorage.setItem(CONK, '1'); } catch (e) {} location.reload(); }
   async function renameOrg(name) { const { error } = await sb.from('omr_orgs').update({ name }).eq('id', org.id); if (error) throw error; org.name = name; }
   function subscribeUrl() {
     const st = C.stripe || {};
@@ -320,7 +395,7 @@ if (C.url && C.key) {
     }
   };
 
-  window.OMR_AUTH = { start, signOut, switchOrg, renameOrg, subscribeUrl, portalUrl, statusLabel, daysLeft, listMembers, saveMember, removeMember, relances,
-    get org() { return org; }, get orgs() { return orgs; } };
+  window.OMR_AUTH = { start, signOut, switchOrg, openConsole, renameOrg, subscribeUrl, portalUrl, statusLabel, daysLeft, listMembers, saveMember, removeMember, relances,
+    get org() { return org; }, get orgs() { return orgs; }, get superAdmin() { return superAdmin; } };
 }
 }

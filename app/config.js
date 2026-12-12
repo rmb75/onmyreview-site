@@ -12,10 +12,9 @@ window.OMR_CONFIG = {
   key: 'sb_publishable_HaOjQfHxR6-lHaiPBwsbPg_NIO45IG_',
   // Boutons de connexion proposés : 'azure' = Microsoft (Entra ID / Microsoft 365), 'google' = Google Workspace
   providers: ['google'],  // ajouter 'azure' quand Microsoft Entra ID est configuré dans Supabase
-  // Inscription libre : une personne dont le compte n'est rattaché à aucune entreprise peut créer l'espace de la sienne
-  // (elle en devient l'administrateur, avec une période d'essai). false = accès uniquement sur invitation.
-  signup: true,
-  trialDays: 30,  // affichage seulement : la durée réelle est fixée dans la base (omr_orgs.trial_ends_at)
+  // Pas d'inscription libre : seuls les comptes invités entrent. Les entreprises sont créées par le super-administrateur
+  // OnMyReview (console), qui nomme leur premier administrateur IAM. Contrôlé par la base (supabase-v3-acces.sql).
+  trialDays: 30,  // durée d'essai proposée par défaut dans la console du super-administrateur
   // Abonnement Stripe (facultatif) : lien de paiement Stripe et lien du portail client Stripe.
   // Vides = bouton « Nous contacter pour s'abonner ».
   stripe: { paymentLink: 'https://buy.stripe.com/test_eVqaEZ1E47XD7Rzf15cV200', portalUrl: 'https://billing.stripe.com/p/login/test_eVqaEZ1E47XD7Rzf15cV200' }  // liens de TEST : à remplacer par les liens live avant la vente
