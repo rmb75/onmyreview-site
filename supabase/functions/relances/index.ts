@@ -165,6 +165,39 @@ Deno.serve(async (req) => {
     }
 
     const org = String(body.org || '');
+
+    // Invitation : mail d'accès envoyé à une personne déjà autorisée dans l'organisation,
+    // par un administrateur de cette organisation ou par le super-administrateur OnMyReview (console).
+    if (body.mode === 'invite') {
+      const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+      const { data: u } = token ? await db.auth.getUser(token) : { data: null };
+      const me = u && u.user && u.user.email ? u.user.email.toLowerCase() : '';
+      if (!me || !org) return json({ error: 'connexion requise' }, 403);
+      const { data: sa } = await db.from('omr_superadmins').select('email').eq('email', me).maybeSingle();
+      const { data: mm } = await db.from('omr_members').select('roles,name').eq('org_id', org).eq('email', me).maybeSingle();
+      if (!sa && !(mm && (mm.roles || []).includes('admin'))) return json({ error: 'réservé aux administrateurs de l’organisation' }, 403);
+      const to = String(body.email || '').trim().toLowerCase();
+      const { data: target } = await db.from('omr_members').select('email,roles').eq('org_id', org).eq('email', to).maybeSingle();
+      if (!target) return json({ error: 'cette adresse n’est pas autorisée dans l’organisation' }, 400);
+      const { data: o } = await db.from('omr_orgs').select('name').eq('id', org).maybeSingle();
+      const orgName = (o && o.name) || 'votre entreprise';
+      const url = /^https:\/\//.test(String(body.url || '')) ? String(body.url) : 'https://onmyreview.com/app/';
+      const sender = (mm && mm.name) || (u!.user!.user_metadata && (u!.user!.user_metadata.full_name || u!.user!.user_metadata.name)) || me;
+      const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+      const admin = (target.roles || []).includes('admin');
+      const intro = admin
+        ? 'Un espace OnMyReview a été ouvert pour ' + orgName + ', et vous en êtes l’administrateur IAM : vous pourrez y inviter vos utilisateurs.'
+        : 'Vous avez désormais accès à OnMyReview, l’outil de revue des habilitations de ' + orgName + '.';
+      const r = {
+        to_email: to, reply_to: me, sender_name: sender,
+        subject: 'Votre accès à OnMyReview – ' + orgName,
+        html: '<p>Bonjour,</p><p>' + esc(intro) + '</p><p>Connectez-vous avec votre compte professionnel (' + esc(to) + ') : <a href="' + esc(url) + '">' + esc(url) + '</a></p><p>La validation en deux étapes (MFA) de votre entreprise vous sera demandée.</p><p>' + esc(sender) + '</p>',
+        body: 'Bonjour,\n\n' + intro + '\n\nConnectez-vous avec votre compte professionnel (' + to + ') : ' + url + '\n\nLa validation en deux étapes (MFA) de votre entreprise vous sera demandée.\n\n' + sender,
+      };
+      await sendMail(await config(org), r, org);
+      return json({ ok: true, sent: to });
+    }
+
     const admin = await callerIsAdmin(req, org);
     if (!admin) return json({ error: 'réservé aux administrateurs connectés de l’organisation (abonnement actif)' }, 403);
     const cfg = await config(org);
