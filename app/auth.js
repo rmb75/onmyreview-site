@@ -118,6 +118,14 @@ if (C.url && C.key) {
     o.querySelector('#omrOut').onclick = () => signOut();
   }
 
+  /* Mail d'invitation envoyé par la fonction « relances » (Resend). Renvoie '' si envoyé, sinon la raison. */
+  async function sendInvite(orgId, email) {
+    try {
+      const { error } = await sb.functions.invoke('relances', { body: { mode: 'invite', org: orgId, email, url: location.origin + location.pathname } });
+      if (error) { let m = error.message; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (e) {} return m || 'envoi impossible'; }
+      return '';
+    } catch (e) { return e.message || 'envoi impossible'; }
+  }
   /* Console du super-administrateur OnMyReview : création des entreprises clientes et de leur premier administrateur IAM.
      Tout est vérifié par la base (fonctions omr_sa_*, voir supabase-v3-acces.sql) : un autre compte ne peut rien y faire. */
   const INP = 'width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d3dbe5;border-radius:10px;font:14px var(--ff,system-ui)';
@@ -165,8 +173,10 @@ if (C.url && C.key) {
         if (name.length < 2) return q('#saN').focus();
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return e.focus();
         q('#saGo').disabled = true;
-        const { error } = await sb.rpc('omr_sa_create_org', { p_name: name, p_admin_email: em, p_domains: doms, p_trial_days: isNaN(days) ? 30 : days });
-        resolve(error ? consoleScreen('Création impossible : ' + error.message) : consoleScreen('', 'Entreprise « ' + name + ' » créée. Prévenez ' + em + ' : il ou elle peut se connecter sur ' + location.origin + location.pathname + ' avec ce compte.'));
+        const { data: oid, error } = await sb.rpc('omr_sa_create_org', { p_name: name, p_admin_email: em, p_domains: doms, p_trial_days: isNaN(days) ? 30 : days });
+        if (error) return resolve(consoleScreen('Création impossible : ' + error.message));
+        const why = oid ? await sendInvite(oid, em) : 'organisation introuvable';
+        resolve(consoleScreen('', 'Entreprise « ' + name + ' » créée. ' + (why ? 'Le mail d’invitation n’est pas parti (' + why + ') : prévenez ' + em + ' vous-même, avec le lien ' + location.origin + location.pathname + '.' : 'Mail d’invitation envoyé à ' + em + '.')));
       };
       card.querySelectorAll('button[data-ed]').forEach(b => b.onclick = () => resolve(editOrgScreen(list.find(x => x.id === b.dataset.ed))));
     });
@@ -193,8 +203,10 @@ if (C.url && C.key) {
           p_domains: domList(q('#seD').value), p_seats: isNaN(seats) ? null : seats, p_clear_seats: isNaN(seats) });
         if (error) return resolve(editOrgScreen(x, 'Enregistrement impossible : ' + error.message));
         const adm = q('#seA').value.trim().toLowerCase();
-        if (adm) { const r = await sb.rpc('omr_sa_add_admin', { p_org: x.id, p_email: adm }); if (r.error) return resolve(editOrgScreen(x, 'Administrateur non ajouté : ' + r.error.message)); }
-        resolve(consoleScreen('', 'Entreprise « ' + x.name + ' » mise à jour.'));
+        let extra = '';
+        if (adm) { const r = await sb.rpc('omr_sa_add_admin', { p_org: x.id, p_email: adm }); if (r.error) return resolve(editOrgScreen(x, 'Administrateur non ajouté : ' + r.error.message));
+          const why = await sendInvite(x.id, adm); extra = why ? ' Le mail d’invitation à ' + adm + ' n’est pas parti (' + why + ') : prévenez-le vous-même.' : ' Mail d’invitation envoyé à ' + adm + '.'; }
+        resolve(consoleScreen('', 'Entreprise « ' + x.name + ' » mise à jour.' + extra));
       };
     });
   }
@@ -395,7 +407,7 @@ if (C.url && C.key) {
     }
   };
 
-  window.OMR_AUTH = { start, signOut, switchOrg, openConsole, renameOrg, subscribeUrl, portalUrl, statusLabel, daysLeft, listMembers, saveMember, removeMember, relances,
+  window.OMR_AUTH = { invite: email => sendInvite(org.id, email), start, signOut, switchOrg, openConsole, renameOrg, subscribeUrl, portalUrl, statusLabel, daysLeft, listMembers, saveMember, removeMember, relances,
     get org() { return org; }, get orgs() { return orgs; }, get superAdmin() { return superAdmin; } };
 }
 }
