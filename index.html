@@ -17,7 +17,7 @@
 /* VOICE calm enterprise software, precise and reassuring, written for a head of IAM in a regulated mid-size company.
    IDEA the audit binder made live: every access is a line to certify, sign and file; the page ends on a signed attestation.
    PICTURE the real product in night mode, frameless dark windows with a soft blue and orange halo, the hero one bleeding off the right edge.
-   COLOUR OnMyReview's own palette: deep blue hero and closing band, white surfaces, orange as the one sharp accent.
+   COLOUR OnMyReview's own palette: centred deep blue hero with fine grid, deep blue product tour and closing band, white surfaces, orange as the one sharp accent.
    TYPE Inter throughout, tight titles, tabular figures. LAYOUT 1240px column, full-width bands, tabs for the product tour, stacks under 720px. */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0b1626);--bg2:light-dark(#f3f6fa,#0f1e33);--line:light-dark(#e1e7ef,#22374f);
@@ -57,17 +57,40 @@ a{color:var(--blue-d)}
 /* hero */
 .dk{--gl:rgb(255 255 255/.045);background:radial-gradient(700px 520px at 78% 38%,rgb(8 117 225/.34),transparent 70%),radial-gradient(520px 380px at 96% 92%,rgb(243 139 0/.16),transparent 70%),linear-gradient(var(--gl) 1px,transparent 1px) 0 0/100% 132px,linear-gradient(90deg,var(--gl) 1px,transparent 1px) 0 0/180px 100%,#061226;color:#fff;overflow:hidden}
 .dk .lead{color:#b9cbe2}
-.hero{min-height:min(860px,calc(100svh - 62px));display:flex;align-items:center}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:56px;align-items:center;width:100%}
-.hero .txt{max-width:600px}
-.hero h1 em{font-style:normal;color:var(--or)}
-.hero .frame{width:calc(100% + 22vw);margin-block:24px}
-@media(max-width:960px){.hero{min-height:0}.hero .wrap{grid-template-columns:1fr}.hero .frame{width:calc(100% + 30vw)}}
 .frame{position:relative;border-radius:14px;border:1px solid rgb(255 255 255/.13);background:#0f1c2e;box-shadow:0 0 0 1px rgb(0 0 0/.4),0 30px 90px rgb(0 0 0/.55),0 0 120px rgb(8 117 225/.22);overflow:hidden}
 .frame::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 1px 0 rgb(255 255 255/.1)}
 .frame img{display:block;width:100%;height:auto}
-.hero .lead{color:#c9d9ee}
-.hero .kick{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:600;color:#ffd39a;background:rgb(243 139 0/.14);border:1px solid rgb(243 139 0/.35);padding:5px 12px;border-radius:999px;margin-bottom:20px}
+/* hero (centred, white) */
+.hero{position:relative;overflow:hidden;text-align:center;padding-top:clamp(48px,7vw,88px);padding-bottom:0;color-scheme:dark}
+.hero.dk{background:radial-gradient(760px 460px at 50% 24%,rgb(8 117 225/.30),transparent 70%),radial-gradient(520px 340px at 88% 70%,rgb(243 139 0/.12),transparent 70%),linear-gradient(var(--gl) 1px,transparent 1px) 0 0/100% 132px,linear-gradient(90deg,var(--gl) 1px,transparent 1px) 0 0/180px 100%,#061226}
+.hero .wrap{position:relative;display:flex;flex-direction:column;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:12px;padding:6px 18px 6px 6px;border-radius:999px;border:1px solid var(--line);background:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.04));box-shadow:0 1px 2px rgb(10 30 60/.06);font-size:15px;font-weight:500;color:var(--ink)}
+.pill .av{display:flex}
+.pill .av i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--bg);margin-left:-8px;color:#fff}
+.pill .av i:first-child{margin-left:0;background:var(--blue)}.pill .av i:nth-child(2){background:var(--navy)}.pill .av i:nth-child(3){background:var(--or);color:#1d1200}
+.pill .av svg{width:15px;height:15px}
+.hero h1{font-size:clamp(40px,7.2vw,84px);line-height:1.02;letter-spacing:-.045em;font-weight:800;margin-top:28px;max-width:14ch;text-wrap:balance}
+.hero h1 em{font-style:normal;background:linear-gradient(95deg,#f38b00,#e25f00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{color:#c9d9ee;margin:24px auto 0;max-width:46ch;font-size:clamp(17px,1.9vw,21px)}
+.badges{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:32px}
+.badges span{display:inline-flex;align-items:center;gap:10px;padding:9px 18px;border-radius:999px;border:1px solid var(--line);background:light-dark(#fff,rgb(255 255 255/.03));font-size:15.5px;font-weight:550;color:var(--ink)}
+.badges svg{width:19px;height:19px;color:var(--blue);flex:none}
+.badges span:nth-child(2) svg{color:var(--or)}
+.bigcta{display:inline-flex;align-items:center;gap:18px;margin-top:40px;padding:10px 10px 10px 32px;min-height:64px;border-radius:999px;background:linear-gradient(180deg,#ffa22e,#f38b00);color:#1d1200;font:700 19px var(--ff);text-decoration:none;box-shadow:0 0 0 1px rgb(200 100 0/.25),inset 0 1px 0 rgb(255 255 255/.45),0 10px 30px rgb(243 139 0/.35),0 0 60px rgb(243 139 0/.22);transition:transform .15s,box-shadow .15s}
+.bigcta:hover{transform:translateY(-1px);box-shadow:0 0 0 1px rgb(200 100 0/.3),inset 0 1px 0 rgb(255 255 255/.45),0 14px 36px rgb(243 139 0/.45),0 0 80px rgb(243 139 0/.3)}
+.bigcta i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgb(255 255 255/.35);border:1px solid rgb(255 255 255/.5)}
+.bigcta svg{width:20px;height:20px}
+.hero .sub{margin-top:16px;font-size:15px}.hero .sub a{color:var(--mute);text-decoration:underline;text-underline-offset:3px}.hero .sub a:hover{color:var(--ink)}
+.trust{margin-top:clamp(44px,6vw,64px);font-size:15px;color:var(--mute)}
+.marks{width:100%;max-width:1100px;overflow:hidden;margin-top:18px;-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.marks .track{display:flex;width:max-content;animation:defile 32s linear infinite}
+.marks:hover .track{animation-play-state:paused}
+.marks ul{display:flex;align-items:center;gap:clamp(40px,5vw,64px);margin:0;padding:0 clamp(20px,2.5vw,32px);list-style:none;font-weight:800;font-size:clamp(22px,2.6vw,30px);letter-spacing:-.02em;white-space:nowrap;color:light-dark(#9aa7b8,#5d708a)}
+@keyframes defile{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.marks .track{width:auto}.marks ul+ul{display:none}.marks ul{flex-wrap:wrap;justify-content:center;white-space:normal;row-gap:12px}.marks{-webkit-mask:none;mask:none}}
+.marks small{font-size:.5em;font-weight:700;letter-spacing:.06em;margin-left:4px;vertical-align:.35em}
+.hero .frame{width:min(100%,1080px);margin-top:clamp(44px,6vw,72px);border-radius:16px 16px 0 0;border-bottom:0;box-shadow:0 -10px 60px rgb(8 117 225/.16),0 30px 80px rgb(10 30 60/.25)}
+@media(max-width:600px){.pill{font-size:13.5px;padding-right:14px;text-align:left}.badges span{font-size:14.5px}.bigcta{font-size:17px;padding-left:24px;gap:12px}}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .proof{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:22px;color:#b9cde6;font-size:14.5px}
 .proof span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--or);margin-right:8px;vertical-align:middle}
@@ -165,13 +188,18 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
 
 <section class="band hero dk" id="top">
   <div class="wrap">
-    <div class="txt">
-      <div class="kick">Revue des habilitations pour les ETI régulées</div>
-      <h1>Chaque accès revu. <em>Chaque preuve prête.</em></h1>
-      <p class="lead">OnMyReview part des extractions Excel que vous faites déjà, envoie à chaque manager et propriétaire d'application sa liste d'accès à certifier, relance à votre place et range les preuves pour l'auditeur. Sans tableur, sans relances à la main.</p>
-      <div class="cta"><a class="btn or" href="https://calendar.app.google/drA6f5WvZrSra6DT8" target="_blank" rel="noopener">Réserver une démo</a><a class="btn ghost" href="#produit">Voir le produit →</a></div>
-      <div class="proof"><span>Import Excel ou CSV par application</span><span>Relances par mail</span><span>Attestations signées</span></div>
+    <div class="pill"><span class="av" aria-hidden="true"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></i><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg></i><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></span>Revue des habilitations pour les ETI régulées</div>
+    <h1>Chaque accès revu, chaque preuve <em>prête.</em></h1>
+    <p class="lead">Vos extractions Excel deviennent des campagnes de revue : managers et propriétaires d'applications certifient, OnMyReview relance et range les preuves pour l'auditeur.</p>
+    <div class="badges">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Pensé pour DORA, NIS2 et ISO 27001</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>Connexion SSO Microsoft ou Google</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 15l2 2 4-4"/></svg>Preuves prêtes pour l'audit</span>
     </div>
+    <a class="bigcta" href="https://calendar.app.google/drA6f5WvZrSra6DT8" target="_blank" rel="noopener">Demander une démo<i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></i></a>
+    <p class="sub"><a href="#produit">ou voir le produit en 2 minutes</a></p>
+    <p class="trust">Conçu pour les exigences de revue des accès de</p>
+    <div class="marks"><div class="track"><ul aria-label="Référentiels couverts"><li>DORA</li><li>NIS2</li><li>ISO<small>27001</small></li><li>SOX</li><li>RGPD</li><li>PCI<small>DSS</small></li><li>SOC<small>2</small></li><li>HDS</li></ul><ul aria-hidden="true"><li>DORA</li><li>NIS2</li><li>ISO<small>27001</small></li><li>SOX</li><li>RGPD</li><li>PCI<small>DSS</small></li><li>SOC<small>2</small></li><li>HDS</li></ul></div></div>
     <div class="frame"><img src="img/dash.webp" width="2160" height="1350" alt="Tableau de bord OnMyReview en mode nuit : campagne Revue semestrielle S2 2026 à 37 % certifiés, avancement par application en anneaux, indicateurs de revues et anomalies critiques"></div>
   </div>
 </section>
