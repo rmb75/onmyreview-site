@@ -5,7 +5,9 @@
 {
 const C = window.OMR_CONFIG || {};
 if (C.url && C.key) {
-  const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+  /* Version figée + empreinte (integrity) : le navigateur refuse le fichier s'il a été modifié sur le CDN. */
+  const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js';
+  const SDK_SRI = 'sha384-V+KTTH5qFQ2FKXkwDJbJkd5KhuoOBeWMCGwL6IS/ahG129RyLqS6OGJVfo2DPCyJ';
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let sb = null, user = null, member = null, org = null, orgs = [], superAdmin = false;
   const ORGK = 'omr-org', CONK = 'omr-console';
@@ -13,7 +15,7 @@ if (C.url && C.key) {
   function loadSdk() {
     if (window.supabase && window.supabase.createClient) return Promise.resolve();
     return new Promise((res, rej) => {
-      const s = document.createElement('script'); s.src = SDK;
+      const s = document.createElement('script'); s.src = SDK; s.integrity = SDK_SRI; s.crossOrigin = 'anonymous';
       s.onload = () => res(); s.onerror = () => rej(new Error('Impossible de charger le module de connexion'));
       document.head.appendChild(s);
     });
@@ -261,9 +263,11 @@ if (C.url && C.key) {
   /* Stockage multi-organisations : une ligne par élément dans omr_records (voir store.js et supabase-v2.sql).
      La base ne renvoie que les lignes que le profil de l'utilisateur lui permet de voir, et refuse les écritures hors de son périmètre. */
   const USER_COLLS = new Set(['people', 'items', 'remediation', 'exceptions', 'attests', 'delegReqs', 'audit']);
+  const SERVER_SET = new Set(['items', 'attests', 'exceptions', 'delegReqs', 'audit']);
   function makeStore(orgId) {
     const S = window.OMR_STORE;
     let mirror = new Map();
+    let onRemote = null;
     const K = (c, i) => c + S.SEP + i;
     /* le miroir garde l'état de la base sous forme de texte : les modifications locales ne le touchent pas */
     const ent = r => ({ coll: r.coll, id: r.id, pos: r.pos || 0, json: S.canon(r.data) });
@@ -296,11 +300,24 @@ if (C.url && C.key) {
           if (error) throw new Error(error.message);
           chunk.forEach(r => mirror.set(K(r.coll, r.id), { coll: r.coll, id: r.id, pos: r.pos, json: r.json }));
           d.forEach(r => mirror.delete(K(r.coll, r.id)));
+          /* La base fixe elle-même certaines valeurs (heure et auteur des décisions, du journal, des attestations ;
+             avancement des revues) : on relit ces lignes pour que l'écran affiche la version enregistrée. */
+          const back = chunk.filter(r => SERVER_SET.has(r.coll));
+          if (back.length) {
+            try {
+              const { data: rows } = await sb.from('omr_records').select('coll,id,pos,data').eq('org_id', orgId)
+                .in('coll', [...new Set(back.map(r => r.coll))]).in('id', back.map(r => r.id));
+              let changed = false;
+              (rows || []).forEach(r => { const e = ent(r), k = K(r.coll, r.id), cur = mirror.get(k); if (!cur || cur.json !== e.json) { mirror.set(k, e); changed = true; } });
+              if (changed && onRemote) onRemote();
+            } catch (e) { /* relecture facultative : la mise à jour en direct prendra le relais */ }
+          }
         }
         return puts.length + dels.length;
       },
       async wipe() { const { error } = await sb.rpc('omr_wipe', { p_org: orgId }); if (error) throw new Error(error.message); mirror = new Map(); },
       subscribe(cb) {
+        onRemote = cb;
         sb.channel('omr-' + orgId).on('postgres_changes', { event: '*', schema: 'public', table: 'omr_records', filter: 'org_id=eq.' + orgId }, p => {
           if (p.eventType === 'DELETE') { const o = p.old || {}; if (o.coll && o.id && mirror.delete(K(o.coll, o.id))) cb(); return; }
           const n = p.new; if (!n || !n.coll) return;

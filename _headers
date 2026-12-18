@@ -1,0 +1,11 @@
+# En-têtes de sécurité HTTP (Netlify). Voir l'audit de sécurité du 18/12/2026.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# Application : seuls les fichiers du site, les 3 CDN des bibliothèques et la base Supabase sont autorisés.
+/app/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://ppfzsekvkisncibwihtt.supabase.co wss://ppfzsekvkisncibwihtt.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Cache-Control: no-cache

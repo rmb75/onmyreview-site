@@ -12,6 +12,11 @@
 //  - { mode: 'test', org }       : un administrateur connecté s'envoie un mail d'essai.
 // Secret facultatif OMR_FROM_EMAIL : adresse d'expédition par défaut (ex. relances@onmyreview.com) si l'organisation n'en a pas.
 // Les mails de lancement et de relance emportent en pièce jointe l'Excel de revue du réviseur (table outbox_files).
+//
+// Sécurité (audit du 18/12/2026) : la fonction n'envoie qu'à des adresses de l'organisation (utilisateurs autorisés
+// et personnes du référentiel), toujours depuis l'adresse OnMyReview (secret OMR_FROM_EMAIL), et ne garde dans le
+// contenu que la mise en forme simple et les liens vers OnMyReview (secret facultatif OMR_APP_HOSTS, par défaut
+// onmyreview.com,www.onmyreview.com). Une organisation ne peut pas épuiser à elle seule le quota d'envoi.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const CORS = {
@@ -28,6 +33,9 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 const RESEND = Deno.env.get('RESEND_API_KEY') || '';
 const DEFAULT_FROM = Deno.env.get('OMR_FROM_EMAIL') || '';
 const MAX_PER_RUN = 90; // l'offre gratuite de Resend accepte 100 mails par jour
+const MAX_PER_ORG = 40; // part maximale d'une organisation à chaque passage
+const APP_HOSTS = (Deno.env.get('OMR_APP_HOSTS') || 'onmyreview.com,www.onmyreview.com')
+  .split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 
 type Row = Record<string, any>;
 const emails = (s?: string | null) =>
@@ -36,8 +44,58 @@ const emails = (s?: string | null) =>
 async function config(org: string) {
   const { data } = await db.from('omr_relance_config').select('*').eq('org_id', org).maybeSingle();
   const c: Row = data || {};
-  if (!c.from_email) c.from_email = DEFAULT_FROM;
+  // L'adresse d'expédition est celle d'OnMyReview : un administrateur client ne peut pas la choisir.
+  c.from_email = DEFAULT_FROM || c.from_email || '';
   return c;
+}
+
+// --- Contrôles du contenu et des destinataires ---
+const escAttr = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+function okUrl(u: string) {
+  try { const x = new URL(u); return x.protocol === 'https:' && APP_HOSTS.includes(x.hostname.toLowerCase()); } catch (_) { return false; }
+}
+/* Toute adresse web du texte qui ne mène pas à OnMyReview est retirée */
+const cleanLinks = (t: string) => t.replace(/\b(?:https?:\/\/|www\.)[^\s<>"']+/gi, (u) => (okUrl(u.replace(/&amp;/g, '&')) ? u : '[lien retiré]'));
+/* HTML du mail : paragraphes, listes, gras, retours à la ligne et liens vers OnMyReview uniquement */
+function cleanHtml(h: unknown) {
+  const allowed = new Set(['p', 'ul', 'ol', 'li', 'b', 'strong', 'i', 'em', 'br', 'a']);
+  const links: boolean[] = [];
+  const out = String(h || '').slice(0, 100000)
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(script|style|iframe|object|embed|template|svg|math|head|title)\b[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<(\/?)([a-zA-Z0-9]+)([^>]*)>/g, (_m, close, tag, attrs) => {
+      tag = tag.toLowerCase();
+      if (!allowed.has(tag)) return '';
+      if (close) { if (tag === 'a') return links.pop() ? '</a>' : ''; return tag === 'br' ? '' : '</' + tag + '>'; }
+      let keep = '';
+      const st = /\sstyle\s*=\s*"([^"]*)"/i.exec(attrs);
+      if (st && /^[\w\s:;#.,%()-]*$/.test(st[1]) && !/url|expression|import/i.test(st[1])) keep = ' style="' + st[1] + '"';
+      if (tag === 'a') {
+        const hr = /\shref\s*=\s*"([^"]*)"/i.exec(attrs);
+        const u = hr ? hr[1].replace(/&amp;/g, '&') : '';
+        if (!okUrl(u)) { links.push(false); return ''; }
+        links.push(true);
+        return '<a href="' + escAttr(u) + '"' + keep + '>';
+      }
+      return '<' + tag + keep + '>';
+    })
+    .replace(/<[^>]*$/, '');
+  return cleanLinks(out) + '</a>'.repeat(links.filter(Boolean).length);
+}
+const cleanLine = (v: unknown, n: number) => String(v || '').replace(/[\r\n\t\u0000-\u001f]+/g, ' ').trim().slice(0, n);
+
+/* Adresses autorisées d'une organisation : ses utilisateurs et les personnes de son référentiel */
+async function orgEmails(org: string): Promise<Set<string>> {
+  const set = new Set<string>();
+  const { data: ms } = await db.from('omr_members').select('email').eq('org_id', org);
+  (ms || []).forEach((m: Row) => m.email && set.add(String(m.email).toLowerCase()));
+  for (let from = 0; ; from += 1000) {
+    const { data: page, error } = await db.from('omr_records').select('data->>email').eq('org_id', org).eq('coll', 'people').range(from, from + 999);
+    if (error) break;
+    (page || []).forEach((p: Row) => { const e = String(p.email || '').trim().toLowerCase(); if (e) set.add(e); });
+    if (!page || page.length < 1000) break;
+  }
+  return set;
 }
 function writable(o: Row) {
   const now = Date.now();
@@ -46,10 +104,15 @@ function writable(o: Row) {
 }
 
 // --- Mail (Resend) ---
-async function sendMail(cfg: Row, r: Row, org: string) {
+async function sendMail(cfg: Row, r: Row, org: string, allowed?: Set<string>) {
   if (!RESEND) throw new Error('secret RESEND_API_KEY manquant');
-  if (!cfg.from_email) throw new Error('adresse d’expédition non renseignée (Paramètres)');
-  const name = String(r.sender_name || 'OnMyReview').replace(/[<>"]/g, '');
+  if (!cfg.from_email) throw new Error('adresse d’expédition non renseignée (secret OMR_FROM_EMAIL)');
+  const ok = allowed || await orgEmails(org);
+  const to = emails(r.to_email).filter((e) => ok.has(e.toLowerCase()));
+  if (!to.length) throw new Error('destinataire hors de l’organisation : envoi refusé');
+  const cc = emails(r.cc).filter((e) => ok.has(e.toLowerCase()));
+  const replyTo = emails(r.reply_to).filter((e) => ok.has(e.toLowerCase()));
+  const name = cleanLine(r.sender_name || 'OnMyReview', 60).replace(/[<>"@\\]/g, '') || 'OnMyReview';
   let attachments;
   if (r.attach_key) {
     const { data: f } = await db.from('omr_outbox_files').select('name,b64').eq('org_id', org).eq('key', r.attach_key).maybeSingle();
@@ -60,12 +123,12 @@ async function sendMail(cfg: Row, r: Row, org: string) {
     headers: { Authorization: 'Bearer ' + RESEND, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       from: name + ' via OnMyReview <' + cfg.from_email + '>',
-      to: emails(r.to_email),
-      cc: emails(r.cc).length ? emails(r.cc) : undefined,
-      reply_to: emails(r.reply_to).length ? emails(r.reply_to) : undefined,
-      subject: r.subject,
-      html: r.html,
-      text: r.body,
+      to,
+      cc: cc.length ? cc : undefined,
+      reply_to: replyTo.length ? replyTo : undefined,
+      subject: cleanLinks(cleanLine(r.subject, 200)) || 'OnMyReview',
+      html: cleanHtml(r.html),
+      text: cleanLinks(String(r.body || '').slice(0, 20000)),
       attachments,
     }),
   });
@@ -101,6 +164,7 @@ function stillPending(camps: Row | null, r: Row) {
 
 async function deliver(org: string, cfg: Row, rows: Row[], camps: Row | null, check: boolean) {
   const out: Row[] = [];
+  const allowed = await orgEmails(org);
   for (const r of rows) {
     // on « réserve » la ligne pour éviter un double envoi si deux exécutions se croisent
     const { data: got } = await db.from('omr_outbox').update({ status: 'sending', updated_at: new Date().toISOString() })
@@ -112,7 +176,7 @@ async function deliver(org: string, cfg: Row, rows: Row[], camps: Row | null, ch
       continue;
     }
     const done: string[] = [], errs: string[] = [];
-    if (r.send_mail) { try { await sendMail(cfg, r, org); done.push('mail'); } catch (e) { errs.push(String((e as Error).message)); } }
+    if (r.send_mail) { try { await sendMail(cfg, r, org, allowed); done.push('mail'); } catch (e) { errs.push(String((e as Error).message)); } }
     const status = done.length ? 'sent' : 'error';
     await db.from('omr_outbox').update({
       status, channels: done.join(' + ') || null, error: errs.join(' | ') || null,
@@ -154,7 +218,7 @@ Deno.serve(async (req) => {
         const { data: o } = await db.from('omr_orgs').select('*').eq('id', c.org_id).maybeSingle();
         if (!o || !writable(o)) continue; // essai terminé ou abonnement arrêté : rien n'est envoyé
         const { data: rows } = await db.from('omr_outbox').select('*').eq('org_id', c.org_id).eq('status', 'pending')
-          .lte('send_at', new Date().toISOString()).order('send_at').limit(budget);
+          .lte('send_at', new Date().toISOString()).order('send_at').limit(Math.min(budget, MAX_PER_ORG));
         if (!rows || !rows.length) continue;
         budget -= rows.length;
         const cfg = await config(c.org_id);
@@ -176,12 +240,16 @@ Deno.serve(async (req) => {
       const { data: sa } = await db.from('omr_superadmins').select('email').eq('email', me).maybeSingle();
       const { data: mm } = await db.from('omr_members').select('roles,name').eq('org_id', org).eq('email', me).maybeSingle();
       if (!sa && !(mm && (mm.roles || []).includes('admin'))) return json({ error: 'réservé aux administrateurs de l’organisation' }, 403);
+      if (!sa) {
+        const { data: oo } = await db.from('omr_orgs').select('*').eq('id', org).maybeSingle();
+        if (!oo || !writable(oo)) return json({ error: 'abonnement inactif : invitation impossible' }, 403);
+      }
       const to = String(body.email || '').trim().toLowerCase();
       const { data: target } = await db.from('omr_members').select('email,roles').eq('org_id', org).eq('email', to).maybeSingle();
       if (!target) return json({ error: 'cette adresse n’est pas autorisée dans l’organisation' }, 400);
       const { data: o } = await db.from('omr_orgs').select('name').eq('id', org).maybeSingle();
       const orgName = (o && o.name) || 'votre entreprise';
-      const url = /^https:\/\//.test(String(body.url || '')) ? String(body.url) : 'https://onmyreview.com/app/';
+      const url = okUrl(String(body.url || '')) ? String(body.url) : 'https://onmyreview.com/app/';
       const sender = (mm && mm.name) || (u!.user!.user_metadata && (u!.user!.user_metadata.full_name || u!.user!.user_metadata.name)) || me;
       const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
       const admin = (target.roles || []).includes('admin');
