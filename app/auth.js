@@ -115,7 +115,7 @@ if (C.url && C.key) {
   function deniedScreen(email) {
     const o = screen('<h1 style="font-size:18px;margin:0 0 6px">Accès non autorisé</h1>' +
       P_('Le compte <b>' + esc(email) + '</b> n’a pas été invité sur OnMyReview.') +
-      P_('Contactez l’administrateur IAM de votre entreprise : lui seul peut vous donner accès, depuis Paramètres &gt; Utilisateurs autorisés. Vérifiez aussi que vous utilisez bien votre adresse professionnelle.') +
+      P_('Contactez l’administrateur IAM de votre entreprise.') +
       P_('Votre entreprise n’utilise pas encore OnMyReview ? <a href="https://onmyreview.com/#demo" style="color:#0875e1;font-weight:600">Demandez une démo</a>.') +
       '<button type="button" id="omrOut" style="' + PBTN + '">Changer de compte</button>');
     o.querySelector('#omrOut').onclick = () => signOut();
