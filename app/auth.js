@@ -92,6 +92,7 @@ if (C.url && C.key) {
     o.querySelectorAll('button[data-p]').forEach(b => b.onclick = async () => {
       b.disabled = true;
       const p = b.dataset.p;
+      try { if (location.hash) sessionStorage.setItem('omr-hash', location.hash); } catch (e) {}
       const { error } = await sb.auth.signInWithOAuth({
         provider: p,
         options: {
@@ -320,7 +321,7 @@ if (C.url && C.key) {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { loginScreen(new URLSearchParams(location.search).get('error_description') || ''); return new Promise(() => {}); }
     user = session.user;
-    if (location.search.includes('code=')) history.replaceState(null, '', location.pathname + location.hash);
+    if (location.search.includes('code=')) { let h = location.hash; try { h = h || sessionStorage.getItem('omr-hash') || ''; sessionStorage.removeItem('omr-hash'); } catch (e) {} history.replaceState(null, '', location.pathname + h); }
     const email = (user.email || '').toLowerCase();
     const loadOrgs = async () => { const { data, error } = await sb.rpc('omr_my_orgs'); if (error) throw new Error(/omr_my_orgs|function|schema cache/i.test(error.message) ? 'la base n’est pas à jour (script supabase-v2.sql à lancer)' : error.message); return data || []; };
     orgs = await loadOrgs();
