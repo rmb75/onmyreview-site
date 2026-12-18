@@ -2,7 +2,8 @@
 -- et droits par profil vérifiés par la base elle-même (et non plus seulement à l'écran).
 --
 -- À coller une seule fois dans Supabase > SQL Editor > New query > Run. Rien à modifier.
--- Peut être relancé sans risque (il ne supprime rien). Les anciennes tables (ws_docs, members,
+-- Peut être relancé sans risque (il ne supprime rien). ⚠️ Si vous le relancez, relancez ensuite supabase-v4-securite.sql
+-- (la v4 renforce les contrôles de la section 6, que ce script remettrait à leur version d'origine). Les anciennes tables (ws_docs, members,
 -- outbox…) ne sont pas touchées : l'application propose de reprendre leurs données au premier lancement.
 --
 -- Principe de sécurité :

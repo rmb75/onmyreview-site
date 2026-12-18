@@ -250,6 +250,9 @@ function reviewerFor0(st,a,kind){
   if(kind==='manager'){if(p&&p.manager&&person(st,p.manager)&&person(st,p.manager).status!=='Sorti')return p.manager;return ap&&ap.owner?ap.owner:st.settings.iamAdmin}
   if(ap&&ap.owner&&person(st,ap.owner)&&person(st,ap.owner).status!=='Sorti')return ap.owner;if(ap&&ap.backup)return ap.backup;return st.settings.iamAdmin;
 }
+/* Personne ne revoit ses propres accès : on passe au suppléant de l'application, puis à l'admin IAM, puis au RSSI */
+function notSelf(st,a,rid){if(!rid||rid!==a.personId)return rid;const ap=app(st,a.appId);const ok=x=>x&&x!==a.personId&&person(st,x)&&person(st,x).status!=='Sorti';
+  for(const x of [ap&&ap.backup,ap&&ap.owner,st.settings.iamAdmin,st.settings.rssi]){const y=x&&delegOf(st,x);if(ok(y))return y;if(ok(x))return x}return rid}
 function createCampaign(st,o,actor,ts){
   const c={id:uid('C'),name:o.name,desc:o.desc||'',apps:o.apps,mode:o.mode,start:o.start,due:o.due,status:'active',createdAt:ts||Date.now(),createdBy:actor,filter:o.filter||'all',items:[]};
   const flags=computeFlags(st);
@@ -257,7 +260,7 @@ function createCampaign(st,o,actor,ts){
     if(o.filter==='risky'&&!flagsFor(st,a.id).length)return;
     if(o.filter==='priv'&&!a.roles.some(r=>isPriv(st,a.appId,r)))return;
     const kinds=o.mode==='two'?['manager','owner']:[o.mode];
-    const steps=kinds.map(k=>({kind:k,reviewer:reviewerFor(st,a,k),decision:'',comment:'',remove:[],by:'',at:0}));
+    const steps=kinds.map(k=>({kind:k,reviewer:notSelf(st,a,reviewerFor(st,a,k)),decision:'',comment:'',remove:[],by:'',at:0}));
     if(steps.length===2&&steps[0].reviewer===steps[1].reviewer)steps.pop();
     c.items.push({id:uid('T'),accId:a.id,appId:a.appId,personId:a.personId,login:a.login,roles:a.roles.slice(),flags:flagsFor(st,a.id).map(f=>f.type),steps,stage:0,done:false});
   });
